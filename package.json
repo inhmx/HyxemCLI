@@ -2,6 +2,7 @@
   "name": "hyxemcli",
   "version": "1.13.0",
   "private": true,
+  "license": "MIT",
   "description": "HyxemCLI — русский терминальный помощник с HyxemAi",
   "type": "module",
   "engines": {

@@ -36,6 +36,7 @@ Object.assign(meta,{name:'@earendil-works/hyxemcli-coding-agent',private:true,bi
 meta.exports['./rpc-entry'].import='./dist/rpc-entry.js'
 for(const k of ['devDependencies','scripts','types'])delete meta[k]
 fs.writeFileSync(dest+'/package.json',JSON.stringify(meta,null,2)+'\n')
+fs.copyFileSync('LICENSE',dest+'/HYXEM-LICENSE')
 fs.copyFileSync('PI-LICENSE',dest+'/PI-LICENSE')
 if(fs.existsSync('README.md'))fs.copyFileSync('README.md',dest+'/README.md')
 console.log('HyxemCLI '+meta.version+' · '+dest+'/dist/cli.js')

@@ -1,0 +1,63 @@
+name: Windows
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '*.md', 'LICENSE']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm ci --prefix addons
+      - run: npm run build
+      - run: npm test
+      - name: Build Windows installer
+        run: ./scripts/windows.ps1
+      - name: Smoke test offline installation
+        shell: pwsh
+        run: |
+          $p = Join-Path $env:RUNNER_TEMP 'hx/.pi/agent'
+          $process = Start-Process ./out/HyxemCLI-Setup.exe -ArgumentList @('--test-install', ('"' + $p + '"')) -WindowStyle Hidden -Wait -PassThru
+          if ($process.ExitCode) { Get-Content "$p.error" -ErrorAction Continue; throw 'Install failed' }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $actual = & "$p/bin/hyxemcli.cmd" --version
+          if ($LASTEXITCODE -or "$actual".Trim() -ne $version) { throw "Unexpected CLI version $actual" }
+          $hash = (Get-FileHash ./out/HyxemCLI-Setup.exe).Hash.ToLowerInvariant()
+          "$hash  HyxemCLI-Setup.exe" | Set-Content out/SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: windows-x64
+          path: out/*
+          if-no-files-found: error
+  release:
+    if: github.repository == 'inhmx/HyxemCLI' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: windows-x64
+      - name: Publish once per version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          version=$(gh api "repos/$GH_REPO/contents/package.json?ref=$GITHUB_SHA" --jq .content | base64 -d | jq -r .version)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          if gh release view "v$version" >/dev/null 2>&1; then exit 0; fi
+          gh release create "v$version" HyxemCLI-Setup.exe SHA256SUMS.txt --target "$GITHUB_SHA" --title "HyxemCLI $version · Windows x64" --notes "Скачайте HyxemCLI-Setup.exe и сверьте SHA-256 с SHA256SUMS.txt. Установщик без цифровой подписи. Используется профиль %USERPROFILE%\.pi\agent. Перед обновлением сохраните копию профиля."
