@@ -13,9 +13,11 @@
     "start": "node build/cli/dist/cli.js",
     "test": "node --test tests/hub.test.mjs tests/cli.test.mjs",
     "addons": "node scripts/addons.mjs",
-    "setup": "powershell.exe -NoProfile -File scripts/windows.ps1"
+    "setup": "powershell.exe -NoProfile -File scripts/windows.ps1",
+    "check:patches": "node scripts/check-patches.mjs"
   },
   "dependencies": {
-    "@earendil-works/pi-coding-agent": "1.12.0"
+    "@earendil-works/pi-coding-agent": "1.12.0",
+    "diff": "8.0.4"
   }
 }

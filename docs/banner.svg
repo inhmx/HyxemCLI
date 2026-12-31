@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 286" width="1200" height="286" role="img" aria-label="HyxemCLI · Русский интерфейс для работы с кодом">
+<defs>
+<linearGradient id="bg" x2="1" y2=".3"><stop stop-color="#0a111d"/><stop offset="1" stop-color="#112949"/></linearGradient>
+<linearGradient id="line"><stop stop-color="#16334c"/><stop offset=".65" stop-color="#68eac4"/><stop offset="1" stop-color="#8cb6fe"/></linearGradient>
+<pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.25" fill="#6ba6c8" opacity=".23"/></pattern>
+</defs>
+<rect width="1200" height="286" fill="url(#bg)" rx="26"/>
+<rect x="650" y="12" width="540" height="262" rx="24" fill="url(#grid)"/>
+<g transform="translate(52 77)"><g stroke-linecap="round" stroke-linejoin="round" stroke-width="12" fill="none"><path stroke="#64edc7" d="M22 23v74M76 23v74M22 60h54"/><path stroke="#99bffe" d="m99 38 22 22-22 22"/></g></g>
+<g font-family="Segoe UI,DejaVu Sans,sans-serif">
+<text x="225" y="141" font-size="80" font-weight="700" letter-spacing="-3" fill="#f3f8ff">Hyxem<tspan fill="#65ebc6">CLI</tspan></text>
+<text x="230" y="192" font-size="26" fill="#c1d5e7">Помощник для кода в терминале</text></g>
+<g transform="translate(784 40)" fill="none" stroke="url(#line)" stroke-width="3"><path opacity="0.28" d="M0 10l102 93-102 93"/><path opacity="0.34500000000000003" d="M20 10l102 93-102 93"/><path opacity="0.41000000000000003" d="M40 10l102 93-102 93"/><path opacity="0.47500000000000003" d="M60 10l102 93-102 93"/><path opacity="0.54" d="M80 10l102 93-102 93"/><path opacity="0.605" d="M100 10l102 93-102 93"/><path opacity="0.67" d="M120 10l102 93-102 93"/><path opacity="0.7350000000000001" d="M140 10l102 93-102 93"/><path opacity="0.8" d="M160 10l102 93-102 93"/><path opacity="0.865" d="M180 10l102 93-102 93"/><path opacity="0.93" d="M200 10l102 93-102 93"/></g></svg>
