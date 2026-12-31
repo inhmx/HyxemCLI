@@ -1,0 +1,1546 @@
+--- a/modes/interactive/components/assistant-message.js
++++ b/modes/interactive/components/assistant-message.js
+@@ -23,5 +23,5 @@
+     markdownSlots = [];
+     zoneLines;
+-    constructor(message, hideThinkingBlock = false, markdownTheme = getMarkdownTheme(), hiddenThinkingLabel = "Thinking...", outputPad = 1, markdownTransformers = [], messageId, timestamp) {
++    constructor(message, hideThinkingBlock = false, markdownTheme = getMarkdownTheme(), hiddenThinkingLabel = "Размышляю…", outputPad = 1, markdownTransformers = [], messageId, timestamp) {
+         super();
+         this.hideThinkingBlock = hideThinkingBlock;
+@@ -168,5 +168,5 @@
+         if (message.stopReason === "length") {
+             this.contentContainer.addChild(new Spacer(1));
+-            this.contentContainer.addChild(new Text(theme.fg("error", "Response was truncated before completion."), this.outputPad, 0));
++            this.contentContainer.addChild(new Text(theme.fg("error", "Ответ был урезан до завершения."), this.outputPad, 0));
+         }
+         else if (!hasToolCalls) {
+@@ -174,12 +174,12 @@
+                 const abortMessage = message.errorMessage && message.errorMessage !== "Request was aborted"
+                     ? message.errorMessage
+-                    : "Operation aborted";
++                    : "Операция прервана";
+                 this.contentContainer.addChild(new Spacer(1));
+                 this.contentContainer.addChild(new Text(theme.fg("error", abortMessage), this.outputPad, 0));
+             }
+             else if (message.stopReason === "error") {
+-                const errorMsg = message.errorMessage || "Unknown error";
++                const errorMsg = message.errorMessage || "Неизвестная ошибка";
+                 this.contentContainer.addChild(new Spacer(1));
+-                this.contentContainer.addChild(new Text(theme.fg("error", `Error: ${errorMsg}`), this.outputPad, 0));
++                this.contentContainer.addChild(new Text(theme.fg("error", `Ошибка: ${errorMsg}`), this.outputPad, 0));
+             }
+         }
+--- a/modes/interactive/components/auth-url.js
++++ b/modes/interactive/components/auth-url.js
+@@ -18,8 +18,8 @@
+         this.hint = new Text("", 1, 0);
+         this.addChild(this.hint);
+-        this.setHint(keyHint("app.message.copy", "to copy"));
++        this.setHint(keyHint("app.message.copy", "копировать"));
+     }
+     setHint(suffix) {
+-        const clickHint = process.platform === "darwin" ? "Cmd+click to open" : "Ctrl+click to open";
++        const clickHint = process.platform === "darwin" ? "Cmd+click открывается" : "Ctrl+click для открытия";
+         this.hint.setText(`${theme.fg("dim", hyperlink(clickHint, this.url))} ${theme.fg("dim", "•")} ${suffix}`);
+         this.tui.requestRender();
+@@ -28,5 +28,5 @@
+         try {
+             await copyToClipboard(this.url);
+-            this.setHint(theme.fg("success", "Copied URL to clipboard"));
++            this.setHint(theme.fg("success", "Скопированный URL в буфер обмена"));
+         }
+         catch (error) {
+--- a/modes/interactive/components/bash-execution.js
++++ b/modes/interactive/components/bash-execution.js
+@@ -39,5 +39,5 @@
+         this.contentContainer = new Container();
+         this.addChild(this.contentContainer);
+-        this.loader = new Loader(ui, (spinner) => theme.fg(this.colorKey, spinner), (text) => theme.fg("muted", text), `Running... (${keyText("app.interrupt")} to cancel)`);
++        this.loader = new Loader(ui, (spinner) => theme.fg(this.colorKey, spinner), (text) => theme.fg("muted", text), `Running... (${keyText("app.interrupt")} Отменить`);
+         // Bottom border
+         this.addChild(new DynamicBorder(borderColor));
+@@ -144,8 +144,8 @@
+             if (hiddenLineCount > 0) {
+                 if (this.expanded) {
+-                    statusParts.push(`${theme.fg("muted", "(")}${keyHint("app.tools.expand", "to collapse")}${theme.fg("muted", ")")}`);
++                    statusParts.push(`${theme.fg("muted", "(")}${keyHint("app.tools.expand", "разрушаться")}${theme.fg("muted", ")")}`);
+                 }
+                 else {
+-                    statusParts.push(`${theme.fg("muted", `... ${hiddenLineCount} more lines (`)}${keyHint("app.tools.expand", "to expand")}${theme.fg("muted", ")")}`);
++                    statusParts.push(`${theme.fg("muted", `... ${hiddenLineCount} Больше строк`)}${keyHint("app.tools.expand", "расширять")}${theme.fg("muted", ")")}`);
+                 }
+             }
+--- a/modes/interactive/components/bordered-loader.js
++++ b/modes/interactive/components/bordered-loader.js
+@@ -22,5 +22,5 @@
+         if (this.cancellable) {
+             this.addChild(new Spacer(1));
+-            this.addChild(new Text(keyHint("tui.select.cancel", "cancel"), 1, 0));
++            this.addChild(new Text(keyHint("tui.select.cancel", "отмена"), 1, 0));
+         }
+         this.addChild(new Spacer(1));
+--- a/modes/interactive/components/branch-summary-message.js
++++ b/modes/interactive/components/branch-summary-message.js
+@@ -41,5 +41,5 @@
+         content.addChild(new Spacer(1));
+         if (this.expanded) {
+-            const header = "**Branch Summary**\n\n";
++            const header = "** Краткое содержание**\n\n";
+             const transform = createMarkdownTransform("summary", () => false, this.markdownTransformers, this.messageId, this.timestamp);
+             content.addChild(new Markdown(this.message.summary, 0, 0, this.markdownTheme, { color: (text) => theme.fg("customMessageText", text) }, 
+@@ -48,7 +48,7 @@
+         }
+         else {
+-            content.addChild(new Text(theme.fg("customMessageText", "Branch summary (") +
++            content.addChild(new Text(theme.fg("customMessageText", "Резюме по разделам (") +
+                 theme.fg("dim", keyText("app.tools.expand")) +
+-                theme.fg("customMessageText", " to expand)"), 0, 0));
++                theme.fg("customMessageText", " Расширять"), 0, 0));
+         }
+         this.addChild(new MouseRegion(content, (event) => {
+--- a/modes/interactive/components/compacted-history-notice.js
++++ b/modes/interactive/components/compacted-history-notice.js
+@@ -12,5 +12,5 @@
+         this.addChild(new ThemedText(() => theme.fg("customMessageLabel", "\x1b[1m[earlier messages compacted]\x1b[22m"), 0, 0));
+         this.addChild(new Spacer(1));
+-        this.addChild(new ThemedText(() => theme.fg("customMessageText", `Messages before this point (${tokens} tokens) were compacted into the summary below. `) + theme.fg("dim", "/tree shows the full history."), 0, 0));
++        this.addChild(new ThemedText(() => theme.fg("customMessageText", `Сообщения до этого момента (${tokens} В нижеследующем кратком изложении были уплотнены токены). `) + theme.fg("dim", "Дерево показывает всю историю."), 0, 0));
+     }
+     setOutputPad(outputPad) {
+--- a/modes/interactive/components/compaction-summary-message.js
++++ b/modes/interactive/components/compaction-summary-message.js
+@@ -42,5 +42,5 @@
+         content.addChild(new Spacer(1));
+         if (this.expanded) {
+-            const header = `**Compacted from ${tokenStr} tokens**\n\n`;
++            const header = `** Составлено из ${tokenStr} tokens**\n\n`;
+             const transform = createMarkdownTransform("summary", () => false, this.markdownTransformers, this.messageId, this.timestamp);
+             content.addChild(new Markdown(this.message.summary, 0, 0, this.markdownTheme, { color: (text) => theme.fg("customMessageText", text) }, 
+@@ -49,7 +49,7 @@
+         }
+         else {
+-            content.addChild(new Text(theme.fg("customMessageText", `Compacted from ${tokenStr} tokens (`) +
++            content.addChild(new Text(theme.fg("customMessageText", `Компактный от ${tokenStr} tokens (`) +
+                 theme.fg("dim", keyText("app.tools.expand")) +
+-                theme.fg("customMessageText", " to expand)"), 0, 0));
++                theme.fg("customMessageText", " Расширять"), 0, 0));
+         }
+         this.addChild(new MouseRegion(content, (event) => {
+--- a/modes/interactive/components/config-selector.js
++++ b/modes/interactive/components/config-selector.js
+@@ -12,8 +12,8 @@
+ const RESOURCE_TYPES = ["extensions", "skills", "prompts", "themes"];
+ const RESOURCE_TYPE_LABELS = {
+-    extensions: "Extensions",
+-    skills: "Skills",
+-    prompts: "Prompts",
+-    themes: "Themes",
++    extensions: "Расширения",
++    skills: "Навыки",
++    prompts: "Шаблоны",
++    themes: "Темы",
+ };
+ function formatBaseDir(baseDir) {
+@@ -26,5 +26,5 @@
+     }
+     if (metadata.source === "builtin") {
+-        return metadata.scope === "user" ? "Built-in" : "Built-in (project override)";
++        return metadata.scope === "user" ? "Built-in" : "Встроенный (Project Override)";
+     }
+     // Top-level resources
+@@ -37,5 +37,5 @@
+         return metadata.scope === "user" ? `User (${formatBaseDir(agentDir)})` : `Project (${CONFIG_DIR_NAME}/)`;
+     }
+-    return metadata.scope === "user" ? "User settings" : "Project settings";
++    return metadata.scope === "user" ? "Пользовательские настройки" : "Настройки проекта";
+ }
+ function buildGroups(resolved, agentDir) {
+@@ -129,9 +129,9 @@
+     invalidate() { }
+     render(width) {
+-        const title = theme.bold(this.writeScope === "project" ? "Project Local Resources" : "Global Resources");
++        const title = theme.bold(this.writeScope === "project" ? "Проект Местные ресурсы" : "Глобальные ресурсы");
+         const sep = theme.fg("muted", " · ");
+-        const switchHint = this.projectModeAvailable ? keyHint("tui.input.tab", "switch mode") + sep : "";
+-        const actionHint = this.writeScope === "project" ? rawKeyHint("space", "cycle inherit/+/-") : rawKeyHint("space", "toggle");
+-        const hint = switchHint + actionHint + sep + keyHint("tui.select.cancel", "close");
++        const switchHint = this.projectModeAvailable ? keyHint("tui.input.tab", "режим переключения") + sep : "";
++        const actionHint = this.writeScope === "project" ? rawKeyHint("space", "цикл наследовать/+/-") : rawKeyHint("space", "переключить");
++        const hint = switchHint + actionHint + sep + keyHint("tui.select.cancel", "закрыть");
+         const spacing = Math.max(1, width - visibleWidth(title) - visibleWidth(hint));
+         const scopeHint = this.writeScope === "project"
+@@ -296,5 +296,5 @@
+         lines.push("");
+         if (this.filteredItems.length === 0) {
+-            lines.push(theme.fg("muted", "  No resources found"));
++            lines.push(theme.fg("muted", "  Не найдено никаких ресурсов"));
+             return lines;
+         }
+@@ -308,5 +308,5 @@
+                 // Main group header (no cursor)
+                 const inherited = this.writeScope === "project" && entry.group.scope === "user";
+-                const label = theme.bold(`${entry.group.label}${inherited ? " · inherited global" : ""}`);
++                const label = theme.bold(`${entry.group.label}${inherited ? " унаследованный глобальный" : ""}`);
+                 const groupLine = theme.fg(inherited ? "dim" : "accent", label);
+                 lines.push(truncateToWidth(`  ${groupLine}`, width, ""));
+@@ -526,8 +526,8 @@
+         const state = this.getProjectOverrideState(item);
+         if (state === "load")
+-            return theme.fg("muted", "  project load");
++            return theme.fg("muted", "  проектная нагрузка");
+         if (state === "unload")
+-            return theme.fg("muted", "  project unload");
+-        return this.isInheritedGlobalItem(item) ? theme.fg("dim", "  inherited global") : "";
++            return theme.fg("muted", "  проектная разгрузка");
++        return this.isInheritedGlobalItem(item) ? theme.fg("dim", "  унаследованный глобальный") : "";
+     }
+     isDimmedItem(item) {
+--- a/modes/interactive/components/custom-entry.js
++++ b/modes/interactive/components/custom-entry.js
+@@ -46,5 +46,5 @@
+             const message = error instanceof Error ? error.message : String(error);
+             const box = new Box(this.outputPad, 1, (text) => theme.bg("customMessageBg", text));
+-            box.addChild(new Text(theme.fg("error", `[${this.entry.customType}] renderer failed: ${message}`), 0, 0));
++            box.addChild(new Text(theme.fg("error", `[${this.entry.customType}] Рендер потерпел неудачу: ${message}`), 0, 0));
+             component = box;
+         }
+--- a/modes/interactive/components/earendil-announcement.js
++++ b/modes/interactive/components/earendil-announcement.js
+@@ -25,7 +25,7 @@
+         super();
+         this.addChild(new DynamicBorder((text) => theme.fg("accent", text)));
+-        this.addChild(new Text(theme.bold(theme.fg("accent", "pi has joined Earendil")), 1, 0));
++        this.addChild(new Text(theme.bold(theme.fg("accent", "Пи присоединился к Эрендилу")), 1, 0));
+         this.addChild(new Spacer(1));
+-        this.addChild(new Text(theme.fg("muted", "Read the blog post:"), 1, 0));
++        this.addChild(new Text(theme.fg("muted", "Читайте пост в блоге:"), 1, 0));
+         this.addChild(new Text(theme.fg("mdLink", BLOG_URL), 1, 0));
+         this.addChild(new Spacer(1));
+--- a/modes/interactive/components/extension-editor.js
++++ b/modes/interactive/components/extension-editor.js
+@@ -64,6 +64,6 @@
+             keyHint("tui.input.newLine", "newline") +
+             "  " +
+-            keyHint("tui.select.cancel", "cancel") +
+-            `  ${keyHint("app.editor.external", "external editor")}`;
++            keyHint("tui.select.cancel", "отмена") +
++            `  ${keyHint("app.editor.external", "Внешний редактор")}`;
+         this.addChild(new Text(hint, 1, 0));
+         this.addChild(new Spacer(1));
+--- a/modes/interactive/components/extension-input.js
++++ b/modes/interactive/components/extension-input.js
+@@ -45,5 +45,5 @@
+         this.addChild(this.input);
+         this.addChild(new Spacer(1));
+-        this.addChild(new Text(`${keyHint("tui.select.confirm", "submit")}  ${keyHint("tui.select.cancel", "cancel")}`, 1, 0));
++        this.addChild(new Text(`${keyHint("tui.select.confirm", "submit")}  ${keyHint("tui.select.cancel", "отмена")}`, 1, 0));
+         this.addChild(new Spacer(1));
+         this.addChild(new DynamicBorder());
+--- a/modes/interactive/components/extension-selector.js
++++ b/modes/interactive/components/extension-selector.js
+@@ -40,9 +40,9 @@
+         this.addChild(this.listContainer);
+         this.addChild(new Spacer(1));
+-        this.addChild(new Text(rawKeyHint("↑↓", "navigate") +
++        this.addChild(new Text(rawKeyHint("↑↓", "навигация") +
+             "  " +
+-            keyHint("tui.select.confirm", "select") +
++            keyHint("tui.select.confirm", "выбрать") +
+             "  " +
+-            keyHint("tui.select.cancel", "cancel"), 1, 0));
++            keyHint("tui.select.cancel", "отмена"), 1, 0));
+         this.addChild(new Spacer(1));
+         this.addChild(new DynamicBorder());
+--- a/modes/interactive/components/first-time-setup.js
++++ b/modes/interactive/components/first-time-setup.js
+@@ -6,7 +6,7 @@
+ import { piLogoLines, piWordmark, supportsPiLogo } from "./pi-logo.js";
+ /** The question the dialog asks. */
+-export const FIRST_TIME_SETUP_QUESTION = "Opt-in to anonymous usage data sharing?";
++export const FIRST_TIME_SETUP_QUESTION = "Отказ от анонимного обмена данными об использовании?";
+ const ANALYTICS_OPTIONS = [
+-    { value: true, label: "Share anonymous usage data" },
++    { value: true, label: "Поделитесь анонимными данными об использовании" },
+     { value: false, label: "Don't share" },
+ ];
+@@ -32,16 +32,16 @@
+         this.addChild(new Text(logo, 1, 0));
+         this.addChild(new Spacer(1));
+-        this.addChild(new Text(theme.fg("accent", theme.bold(`Welcome to ${APP_NAME}, the minimal coding agent.`)), 1, 0));
++        this.addChild(new Text(theme.fg("accent", theme.bold(`Добро пожаловать ${APP_NAME}Минимальный кодирующий агент.`)), 1, 0));
+         this.addChild(new Spacer(1));
+         this.addChild(new Text(theme.fg("text", FIRST_TIME_SETUP_QUESTION), 1, 0));
+-        this.addChild(new Text(theme.fg("muted", "Opting in stores a tracking identifier in settings.json and enables anonymous\nusage analytics. This helps us to better debug, reproduce, and resolve issues\nand bugs within Pi. You can observe what is shared using /privacy and make\nchanges anytime in settings.json."), 1, 0));
++        this.addChild(new Text(theme.fg("muted", "Opting in stores a tracking identifier in settings.json and enables anonymous\nЭто помогает нам лучше отлаживать, воспроизводить и решать проблемы\nи баги в Pi. Вы можете наблюдать, что совместно используется / конфиденциальность и сделать\nchanges anytime in settings.json."), 1, 0));
+         this.addChild(new Spacer(1));
+         this.addOptionList(ANALYTICS_OPTIONS.map((option) => option.label), this.analyticsIndex);
+         this.addChild(new Spacer(1));
+-        this.addChild(new Text(rawKeyHint("↑↓", "navigate") +
++        this.addChild(new Text(rawKeyHint("↑↓", "навигация") +
+             "  " +
+             keyHint("tui.select.confirm", "finish") +
+             "  " +
+-            keyHint("tui.select.cancel", "skip setup"), 1, 0));
++            keyHint("tui.select.cancel", "пропуск установки"), 1, 0));
+         this.addChild(new Spacer(1));
+         this.addChild(new DynamicBorder());
+--- a/modes/interactive/components/footer.js
++++ b/modes/interactive/components/footer.js
+@@ -168,5 +168,5 @@
+         // Colorize context percentage based on usage
+         let contextPercentStr;
+-        const autoIndicator = this.autoCompactEnabled ? " (auto)" : "";
++        const autoIndicator = this.autoCompactEnabled ? " (авто)" : "";
+         const contextPercentDisplay = contextPercent === "?"
+             ? `?/${formatTokens(contextWindow)}${autoIndicator}`
+@@ -201,5 +201,5 @@
+             const thinkingLevel = state.thinkingLevel || "off";
+             rightSideWithoutProvider =
+-                thinkingLevel === "off" ? `${modelName} • thinking off` : `${modelName} • ${thinkingLevel}`;
++                thinkingLevel === "off" ? `${modelName} • off` : `${modelName} • ${thinkingLevel}`;
+         }
+         // A virtual model routes each request; show where the latest response went.
+--- a/modes/interactive/components/login-dialog.js
++++ b/modes/interactive/components/login-dialog.js
+@@ -41,5 +41,5 @@
+         this.onComplete = onComplete;
+         const providerName = providerNameOverride || providerId;
+-        const title = titleOverride ?? `Login to ${providerName}`;
++        const title = titleOverride ?? `Войти в ${providerName}`;
+         // Top border
+         this.addChild(new DynamicBorder());
+@@ -83,9 +83,9 @@
+         this.abortController.abort();
+         if (this.inputRejecter) {
+-            this.inputRejecter(new Error("Login cancelled"));
++            this.inputRejecter(new Error("Логин отменен"));
+             this.inputResolver = undefined;
+             this.inputRejecter = undefined;
+         }
+-        this.onComplete(false, "Login cancelled");
++        this.onComplete(false, "Логин отменен");
+     }
+     /**
+@@ -122,14 +122,14 @@
+         const shownUrl = displayUrl(info.verificationUri);
+         this.contentContainer.addChild(new Text(theme.fg("accent", webLink(shownUrl, shownUrl)), 1, 0));
+-        const clickHint = process.platform === "darwin" ? "Cmd+click to open" : "Ctrl+click to open";
++        const clickHint = process.platform === "darwin" ? "Cmd+click открывается" : "Ctrl+click для открытия";
+         this.contentContainer.addChild(new Text(theme.fg("dim", webLink(clickHint, info.verificationUri)), 1, 0));
+         this.contentContainer.addChild(new Spacer(1));
+-        this.contentContainer.addChild(new Text(theme.fg("warning", `Enter code: ${info.userCode}`), 1, 0));
++        this.contentContainer.addChild(new Text(theme.fg("warning", `Введите код: ${info.userCode}`), 1, 0));
+         if (!this.signal.aborted && (info.openBrowserOnConfirm || info.copyCodeOnConfirm)) {
+             const actionLabel = info.openBrowserOnConfirm
+                 ? info.copyCodeOnConfirm
+-                    ? "to open browser and copy code"
+-                    : "to open browser"
+-                : "to copy code";
++                    ? "Откройте браузер и копировать код"
++                    : "Откройте браузер"
++                : "копировать код";
+             // Reuse this single row for progress/result text, including in narrow terminals.
+             const hint = new Container();
+@@ -148,10 +148,10 @@
+     }
+     activateDeviceCode(info, hint) {
+-        this.setDeviceCodeStatus(hint, info.copyCodeOnConfirm ? "Copying code..." : "Browser open requested");
++        this.setDeviceCodeStatus(hint, info.copyCodeOnConfirm ? "Копирование кода..." : "Браузер открыт, запрашиваемый");
+         if (info.copyCodeOnConfirm) {
+             // Do not delay polling or browser opening while clipboard tools are running.
+             void copyToClipboard(info.userCode)
+-                .then(() => this.setDeviceCodeStatus(hint, "Code copied to clipboard"))
+-                .catch(() => this.setDeviceCodeStatus(hint, "Copy code manually"));
++                .then(() => this.setDeviceCodeStatus(hint, "Код скопирован в буфер обмена"))
++                .catch(() => this.setDeviceCodeStatus(hint, "Копирай код вручную"));
+         }
+         if (info.openBrowserOnConfirm) {
+@@ -175,5 +175,5 @@
+         this.contentContainer.addChild(new Text(theme.fg("dim", prompt), 1, 0));
+         this.contentContainer.addChild(this.input);
+-        this.contentContainer.addChild(new Text(`(${keyHint("tui.select.cancel", "to cancel")})`, 1, 0));
++        this.contentContainer.addChild(new Text(`(${keyHint("tui.select.cancel", "отменить")})`, 1, 0));
+         this.tui.requestRender();
+         return new Promise((resolve, reject) => {
+@@ -194,5 +194,5 @@
+         }
+         this.contentContainer.addChild(this.input);
+-        this.contentContainer.addChild(new Text(`(${keyHint("tui.select.cancel", "to cancel,")} ${keyHint("tui.select.confirm", "to submit")})`, 1, 0));
++        this.contentContainer.addChild(new Text(`(${keyHint("tui.select.cancel", "Чтобы отменить,")} ${keyHint("tui.select.confirm", "представлять")})`, 1, 0));
+         this.input.setValue("");
+         this.tui.requestRender();
+@@ -224,5 +224,5 @@
+         if (showCloseHint) {
+             this.contentContainer.addChild(new Spacer(1));
+-            this.contentContainer.addChild(new Text(`(${keyHint("tui.select.cancel", "to close")})`, 1, 0));
++            this.contentContainer.addChild(new Text(`(${keyHint("tui.select.cancel", "закрываться")})`, 1, 0));
+         }
+         this.tui.requestRender();
+@@ -234,5 +234,5 @@
+         this.contentContainer.addChild(new Spacer(1));
+         this.contentContainer.addChild(new Text(theme.fg("dim", message), 1, 0));
+-        this.contentContainer.addChild(new Text(`(${keyHint("tui.select.cancel", "to cancel")})`, 1, 0));
++        this.contentContainer.addChild(new Text(`(${keyHint("tui.select.cancel", "отменить")})`, 1, 0));
+         this.tui.requestRender();
+     }
+--- a/modes/interactive/components/model-selector.js
++++ b/modes/interactive/components/model-selector.js
+@@ -34,5 +34,5 @@
+     onCancelCallback;
+     errorMessage;
+-    refreshStatusMessage = "Refreshing model catalogs…";
++    refreshStatusMessage = "Обновление каталогов моделей";
+     refreshStatusSuccess = false;
+     tui;
+@@ -67,5 +67,5 @@
+         }
+         else {
+-            const hintText = "Only showing models from configured providers. Use /login to add providers.";
++            const hintText = "Показаны только модели от настроенных провайдеров. Используйте /login для добавления провайдеров.";
+             this.addChild(new Text(theme.fg("warning", hintText), 0, 0));
+         }
+@@ -90,5 +90,5 @@
+         // Hint
+         if (this.onSelectAsDefaultCallback) {
+-            this.addChild(new Text(theme.fg("dim", `  ${keyDisplayText("tui.select.confirm")} to select · ${keyDisplayText("app.models.save")} to set as default · ${keyDisplayText("tui.select.cancel")} to cancel`), 0, 0));
++            this.addChild(new Text(theme.fg("dim", `  ${keyDisplayText("tui.select.confirm")} выбрать и сохранить · ${keyDisplayText("tui.select.cancel")} отменить`), 0, 0));
+         }
+         // Add bottom border
+@@ -138,16 +138,16 @@
+             this.refreshStatusMessage = "";
+             if (result.aborted && timedOut) {
+-                this.errorMessage = "Model refresh timed out; showing cached models.";
++                this.errorMessage = "Модуль обновления отсрочен; показ кэшированных моделей.";
+             }
+             else if (result.errors.size === 1) {
+-                this.errorMessage = `Could not refresh ${result.errors.keys().next().value}; showing cached models.`;
++                this.errorMessage = `Не может освежиться ${result.errors.keys().next().value}; Показать модели с кэшированием.`;
+             }
+             else if (result.errors.size > 1) {
+-                this.errorMessage = `Could not refresh ${result.errors.size} model catalogs (${[...result.errors.keys()].join(", ")}); showing cached models.`;
++                this.errorMessage = `Не может освежиться ${result.errors.size} типовые каталоги (${[...result.errors.keys()].join(", ")}); показ кэшированных моделей.`;
+             }
+             else {
+                 this.errorMessage = this.modelRuntime.getError();
+                 if (!this.errorMessage) {
+-                    this.refreshStatusMessage = "Model catalogs refreshed.";
++                    this.refreshStatusMessage = "Каталоги моделей обновлены.";
+                     this.refreshStatusSuccess = true;
+                 }
+@@ -164,6 +164,6 @@
+             this.refreshStatusMessage = "";
+             this.errorMessage = timedOut
+-                ? "Model refresh timed out; showing cached models."
+-                : `Could not refresh model catalogs: ${error instanceof Error ? error.message : String(error)}`;
++                ? "Модуль обновления отсрочен; показ кэшированных моделей."
++                : `Не удалось обновить модельные каталоги: ${error instanceof Error ? error.message : String(error)}`;
+             this.updateList();
+             this.tui.requestRender();
+@@ -203,10 +203,10 @@
+     }
+     getScopeText() {
+-        const allText = this.scope === "all" ? theme.fg("accent", "all") : theme.fg("muted", "all");
+-        const scopedText = this.scope === "scoped" ? theme.fg("accent", "scoped") : theme.fg("muted", "scoped");
+-        return `${theme.fg("muted", "Scope: ")}${allText}${theme.fg("muted", " | ")}${scopedText}`;
++        const allText = this.scope === "all" ? theme.fg("accent", "все") : theme.fg("muted", "все");
++        const scopedText = this.scope === "scoped" ? theme.fg("accent", "выбранные") : theme.fg("muted", "выбранные");
++        return `${theme.fg("muted", "Модели: ")}${allText}${theme.fg("muted", " | ")}${scopedText}`;
+     }
+     getScopeHintText() {
+-        return keyHint("tui.input.tab", "scope") + theme.fg("muted", " (all/scoped)");
++        return keyHint("tui.input.tab", "область") + theme.fg("muted", " (все/выбранные)");
+     }
+     isDefaultModel(model) {
+@@ -274,5 +274,5 @@
+             const isCurrent = modelsAreEqual(this.currentModel, item.model);
+             const isDefault = this.isDefaultModel(item.model);
+-            const defaultBadge = isDefault ? theme.fg("muted", " · default") : "";
++            const defaultBadge = isDefault ? theme.fg("muted", " · по умолчанию") : "";
+             const cursor = isSelected ? theme.fg("accent", "→ ") : "  ";
+             const currentMarker = isCurrent ? theme.fg("accent", "✓ ") : "  ";
+@@ -299,10 +299,10 @@
+         }
+         else if (this.filteredModels.length === 0) {
+-            this.listContainer.addChild(new Text(theme.fg("muted", "  No matching models"), 0, 0));
++            this.listContainer.addChild(new Text(theme.fg("muted", "  Подходящих моделей нет"), 0, 0));
+         }
+         else {
+             const selected = this.filteredModels[this.selectedIndex];
+             this.listContainer.addChild(new Spacer(1));
+-            this.listContainer.addChild(new Text(theme.fg("muted", `  Model Name: ${selected.model.name}`), 0, 0));
++            this.listContainer.addChild(new Text(theme.fg("muted", `  Модель: ${selected.model.name}`), 0, 0));
+         }
+         if (this.refreshStatusMessage) {
+--- a/modes/interactive/components/oauth-selector.js
++++ b/modes/interactive/components/oauth-selector.js
+@@ -13,7 +13,7 @@
+     const { status } = provider;
+     if (!status)
+-        return theme.fg("muted", " • not configured");
++        return theme.fg("muted", " • не сконфигурированный");
+     if (status.kind === "unresolved")
+-        return theme.fg("muted", " • ") + theme.fg("error", "stored key did not resolve");
++        return theme.fg("muted", " • ") + theme.fg("error", "Сохраненный ключ не разрешает");
+     if (status.type !== provider.authType) {
+         const label = `${formatAuthSelectorProviderType(status.type, provider.subscription)} configured`;
+@@ -67,5 +67,5 @@
+         this.addChild(new Spacer(1));
+         // Add title
+-        const title = mode === "login" ? "Select provider to configure:" : "Select provider to logout:";
++        const title = mode === "login" ? "Выберите поставщика для настройки:" : "Выберите поставщика для выхода из системы:";
+         this.addChild(new TruncatedText(theme.fg("accent", theme.bold(title)), 1, 0));
+         this.addChild(new Spacer(1));
+@@ -154,7 +154,7 @@
+             const message = this.allProviders.length === 0
+                 ? this.mode === "login"
+-                    ? "No providers available"
+-                    : "No providers logged in. Use /login first."
+-                : "No matching providers";
++                    ? "Нет доступных поставщиков"
++                    : "Никаких провайдеров не вошли. Используйте /login первым."
++                : "Нет подходящих поставщиков";
+             this.listContainer.addChild(new TruncatedText(theme.fg("muted", `  ${message}`), 1, 0));
+         }
+--- a/modes/interactive/components/pi-logo.js
++++ b/modes/interactive/components/pi-logo.js
+@@ -1,7 +1,7 @@
+ import { backgroundAnsi, foregroundAnsi, isAppleTerminalSession, rgbColor } from "@earendil-works/pi-tui";
+ import { theme } from "../theme/theme.js";
+-const CORAL = rgbColor(228, 138, 122);
++const CORAL = rgbColor(63, 209, 205);
+ const BLUE = rgbColor(79, 142, 179);
+-const YELLOW = rgbColor(234, 182, 93);
++const YELLOW = rgbColor(160, 153, 255);
+ const RESET = "\x1b[0m";
+ /**
+@@ -28,10 +28,10 @@
+  */
+ export function supportsPiLogo() {
+-    return !isAppleTerminalSession();
++    return false;
+ }
+ /** Text fallback for the logo: "Pi" with the logo's coral and yellow. */
+ export function piWordmark() {
+     const mode = theme.getColorMode();
+-    return `${foregroundAnsi(CORAL, mode)}P${RESET}${foregroundAnsi(YELLOW, mode)}i${RESET}`;
++    return `${foregroundAnsi(CORAL, mode)}Hyxem${RESET}${foregroundAnsi(YELLOW, mode)}CLI${RESET}`;
+ }
+ //# sourceMappingURL=pi-logo.js.map
+--- a/modes/interactive/components/scoped-models-selector.js
++++ b/modes/interactive/components/scoped-models-selector.js
+@@ -59,5 +59,5 @@
+ /**
+  * Component for enabling/disabling models for Ctrl+P cycling.
+- * Changes are session-only until explicitly persisted with Ctrl+S.
++ * Changes are saved on each user action.
+  */
+ export class ScopedModelsSelectorComponent extends Container {
+@@ -82,5 +82,4 @@
+     callbacks;
+     maxVisible = 8;
+-    isDirty = false;
+     refreshStatusText;
+     constructor(config, callbacks) {
+@@ -97,6 +96,6 @@
+         this.addChild(new DynamicBorder());
+         this.addChild(new Spacer(1));
+-        this.addChild(new Text(theme.fg("accent", theme.bold("Model Configuration")), 0, 0));
+-        this.addChild(new Text(theme.fg("muted", `Session-only. ${keyDisplayText("app.models.save")} to save to settings.`), 0, 0));
++        this.addChild(new Text(theme.fg("accent", theme.bold("Модели для переключения")), 0, 0));
++        this.addChild(new Text(theme.fg("muted", `Изменения сохраняются автоматически.`), 0, 0));
+         this.addChild(new Spacer(1));
+         // Search input
+@@ -151,18 +150,16 @@
+         const allEnabled = this.enabledIds === null;
+         const countText = allEnabled
+-            ? "all enabled"
+-            : `${enabledCount}/${this.allIds.length} enabled${unavailableCount ? ` · ${unavailableCount} unavailable` : ""}`;
++            ? "Включены все"
++            : `${enabledCount}/${this.allIds.length} включено${unavailableCount ? ` · ${unavailableCount} недоступно` : ""}`;
+         const parts = [
+-            `${keyDisplayText("tui.select.confirm")} toggle`,
+-            `${keyDisplayText("app.models.enableAll")} all`,
+-            `${keyDisplayText("app.models.clearAll")} clear`,
+-            `${keyDisplayText("app.models.toggleProvider")} provider`,
+-            `${keyDisplayText("app.models.reorderUp")}/${keyDisplayText("app.models.reorderDown")} reorder`,
+-            `${keyDisplayText("app.models.save")} save`,
++            `${keyDisplayText("tui.select.confirm")} вкл/выкл`,
++            `${keyDisplayText("app.models.enableAll")} все`,
++            `${keyDisplayText("app.models.clearAll")} сброс`,
++            `${keyDisplayText("app.models.toggleProvider")} провайдер`,
++            `${keyDisplayText("app.models.reorderUp")}/${keyDisplayText("app.models.reorderDown")} порядок`,
++            `${keyDisplayText("app.models.save")} сохранить`,
+             countText,
+         ];
+-        return this.isDirty
+-            ? theme.fg("dim", `  ${parts.join(" · ")} `) + theme.fg("warning", "(unsaved)")
+-            : theme.fg("dim", `  ${parts.join(" · ")}`);
++        return theme.fg("dim", `  ${parts.join(" · ")}`);
+     }
+     refresh() {
+@@ -177,10 +174,12 @@
+     }
+     notifyChange() {
+-        this.callbacks.onChange(this.enabledIds === null ? null : [...this.enabledIds]);
++        const ids = this.enabledIds === null ? null : [...this.enabledIds];
++        this.callbacks.onChange(ids);
++        this.callbacks.onPersist(ids, true);
+     }
+     updateList() {
+         this.listContainer.clear();
+         if (this.filteredItems.length === 0) {
+-            this.listContainer.addChild(new Text(theme.fg("muted", "  No matching models"), 0, 0));
++            this.listContainer.addChild(new Text(theme.fg("muted", "  Подходящих моделей нет"), 0, 0));
+             return;
+         }
+@@ -208,5 +207,5 @@
+             const selected = this.filteredItems[this.selectedIndex];
+             this.listContainer.addChild(new Spacer(1));
+-            this.listContainer.addChild(new Text(theme.fg("muted", `  ${selected.model ? `Model Name: ${selected.model.name}` : "Model unavailable"}`), 0, 0));
++            this.listContainer.addChild(new Text(theme.fg("muted", `  ${selected.model ? `Модель: ${selected.model.name}` : "Модель недоступна"}`), 0, 0));
+         }
+     }
+@@ -250,5 +249,4 @@
+                 if (newIndex >= 0 && newIndex < this.enabledIds.length) {
+                     this.enabledIds = move(this.enabledIds, item.fullId, delta);
+-                    this.isDirty = true;
+                     this.selectedIndex += delta;
+                     this.refresh();
+@@ -263,5 +261,4 @@
+             if (item) {
+                 this.enabledIds = toggle(this.enabledIds, this.allIds, item.fullId);
+-                this.isDirty = true;
+                 this.refresh();
+                 this.notifyChange();
+@@ -273,5 +270,4 @@
+             const targetIds = this.searchInput.getValue() ? this.filteredItems.map((i) => i.fullId) : undefined;
+             this.enabledIds = enableAll(this.enabledIds, this.allIds, targetIds);
+-            this.isDirty = true;
+             this.refresh();
+             this.notifyChange();
+@@ -282,5 +278,4 @@
+             const targetIds = this.searchInput.getValue() ? this.filteredItems.map((i) => i.fullId) : undefined;
+             this.enabledIds = clearAll(this.enabledIds, this.allIds, targetIds);
+-            this.isDirty = true;
+             this.refresh();
+             this.notifyChange();
+@@ -297,5 +292,4 @@
+                     ? clearAll(this.enabledIds, this.allIds, providerIds)
+                     : enableAll(this.enabledIds, this.allIds, providerIds);
+-                this.isDirty = true;
+                 this.refresh();
+                 this.notifyChange();
+@@ -306,5 +300,4 @@
+         if (kb.matches(data, "app.models.save")) {
+             this.callbacks.onPersist(this.enabledIds === null ? null : [...this.enabledIds]);
+-            this.isDirty = false;
+             this.footerText.setText(this.getFooterText());
+             return;
+--- a/modes/interactive/components/session-selector-search.js
++++ b/modes/interactive/components/session-selector-search.js
+@@ -94,5 +94,5 @@
+         const pattern = trimmed.slice(3).trim();
+         if (!pattern) {
+-            return { mode: "regex", tokens: [], regex: null, error: "Empty regex" };
++            return { mode: "regex", tokens: [], regex: null, error: "Пустой регекс" };
+         }
+         try {
+--- a/modes/interactive/components/session-selector.js
++++ b/modes/interactive/components/session-selector.js
+@@ -96,20 +96,20 @@
+     invalidate() { }
+     render(width) {
+-        const title = this.scope === "current" ? "Resume Session (Current Folder)" : "Resume Session (All)";
++        const title = this.scope === "current" ? "Сессия резюме (текущая папка)" : "Резюме сессии (все)";
+         const leftText = theme.bold(title);
+-        const sortLabel = this.sortMode === "threaded" ? "Threaded" : this.sortMode === "recent" ? "Recent" : "Fuzzy";
+-        const sortText = theme.fg("muted", "Sort: ") + theme.fg("accent", sortLabel);
+-        const nameLabel = this.nameFilter === "all" ? "All" : "Named";
+-        const nameText = theme.fg("muted", "Name: ") + theme.fg("accent", nameLabel);
++        const sortLabel = this.sortMode === "threaded" ? "сжатый" : this.sortMode === "recent" ? "недавнее" : "нечеткий";
++        const sortText = theme.fg("muted", "Сортировать: ") + theme.fg("accent", sortLabel);
++        const nameLabel = this.nameFilter === "all" ? "Все" : "Названо";
++        const nameText = theme.fg("muted", "Имя: ") + theme.fg("accent", nameLabel);
+         let scopeText;
+         if (this.loading) {
+             const progressText = this.loadProgress ? `${this.loadProgress.loaded}/${this.loadProgress.total}` : "...";
+-            scopeText = `${theme.fg("muted", "○ Current Folder | ")}${theme.fg("accent", `Loading ${progressText}`)}`;
++            scopeText = `${theme.fg("muted", "Текущая папка | ")}${theme.fg("accent", `Загрузка ${progressText}`)}`;
+         }
+         else if (this.scope === "current") {
+-            scopeText = `${theme.fg("accent", "◉ Current Folder")}${theme.fg("muted", " | ○ All")}`;
++            scopeText = `${theme.fg("accent", "Текущий папка")}${theme.fg("muted", " | ○ All")}`;
+         }
+         else {
+-            scopeText = `${theme.fg("muted", "○ Current Folder | ")}${theme.fg("accent", "◉ All")}`;
++            scopeText = `${theme.fg("muted", "Текущая папка | ")}${theme.fg("accent", "◉ All")}`;
+         }
+         const rightText = truncateToWidth(`${scopeText}  ${nameText}  ${sortText}`, width, "");
+@@ -121,5 +121,5 @@
+         let hintLine2;
+         if (this.confirmingDeletePath !== null) {
+-            const confirmHint = `Delete session? ${keyHint("tui.select.confirm", "confirm")} · ${keyHint("tui.select.cancel", "cancel")}`;
++            const confirmHint = `Удалить сеанс? ${keyHint("tui.select.confirm", "подтвердить")} · ${keyHint("tui.select.cancel", "отмена")}`;
+             hintLine1 = theme.fg("error", truncateToWidth(confirmHint, width, "…"));
+             hintLine2 = "";
+@@ -133,13 +133,13 @@
+             const pathState = this.showPath ? "(on)" : "(off)";
+             const sep = theme.fg("muted", " · ");
+-            const hint1 = keyHint("tui.input.tab", "scope") + sep + theme.fg("muted", 're:<pattern> regex · "phrase" exact');
++            const hint1 = keyHint("tui.input.tab", "область") + sep + theme.fg("muted", 're:<pattern> regex · "phrase" exact');
+             const hint2Parts = [
+                 keyHint("app.session.toggleSort", "sort"),
+                 keyHint("app.session.toggleNamedFilter", "named"),
+-                keyHint("app.session.delete", "delete"),
++                keyHint("app.session.delete", "удалить"),
+                 keyHint("app.session.togglePath", `path ${pathState}`),
+             ];
+             if (this.showRenameHint) {
+-                hint2Parts.push(keyHint("app.session.rename", "rename"));
++                hint2Parts.push(keyHint("app.session.rename", "переименовать"));
+             }
+             const hint2 = hint2Parts.join(sep);
+@@ -342,5 +342,5 @@
+         // Prevent deleting current session
+         if (this.isCurrentSessionPath(selected.session.path)) {
+-            this.onError?.("Cannot delete the currently active session");
++            this.onError?.("Невозможно удалить активную сессию");
+             return;
+         }
+@@ -363,17 +363,17 @@
+                 const toggleKey = keyText("app.session.toggleNamedFilter");
+                 if (this.showCwd) {
+-                    emptyMessage = `  No named sessions found. Press ${toggleKey} to show all.`;
++                    emptyMessage = `  Никаких названных сессий найдено не было ${toggleKey} Чтобы показать всем.`;
+                 }
+                 else {
+-                    emptyMessage = `  No named sessions in current folder. Press ${toggleKey} to show all, or ${keyText("tui.input.tab")} to view all.`;
++                    emptyMessage = `  Никаких названных сессий в текущей папке ${toggleKey} Чтобы показать все, или ${keyText("tui.input.tab")} Чтобы все посмотреть.`;
+                 }
+             }
+             else if (this.showCwd) {
+                 // "All" scope - no sessions anywhere that match filter
+-                emptyMessage = "  No sessions found";
++                emptyMessage = "  Сеансы не найдены";
+             }
+             else {
+                 // "Current folder" scope - hint to try "all"
+-                emptyMessage = `  No sessions in current folder. Press ${keyText("tui.input.tab")} to view all.`;
++                emptyMessage = `  Никаких сеансов в текущей папке ${keyText("tui.input.tab")} Чтобы все посмотреть.`;
+             }
+             lines.push(theme.fg("muted", truncateToWidth(emptyMessage, width, "…")));
+@@ -739,11 +739,11 @@
+                 const showCwd = this.scope === "all";
+                 this.sessionList.setSessions(sessions, showCwd);
+-                const msg = result.method === "trash" ? "Session moved to trash" : "Session deleted";
++                const msg = result.method === "trash" ? "Сеанс перешел в мусор" : "Сессия удалена";
+                 this.header.setStatusMessage({ type: "info", message: msg }, 2000);
+                 await this.refreshSessionsAfterMutation();
+             }
+             else {
+-                const errorMessage = result.error ?? "Unknown error";
+-                this.header.setStatusMessage({ type: "error", message: `Failed to delete: ${errorMessage}` }, 3000);
++                const errorMessage = result.error ?? "Неизвестная ошибка";
++                this.header.setStatusMessage({ type: "error", message: `Не удалось удалить: ${errorMessage}` }, 3000);
+             }
+             this.requestRender();
+@@ -770,9 +770,9 @@
+         this.renameInput.focused = true;
+         const panel = new Container();
+-        panel.addChild(new Text(theme.bold("Rename Session"), 1, 0));
++        panel.addChild(new Text(theme.bold("Переименовать сессию"), 1, 0));
+         panel.addChild(new Spacer(1));
+         panel.addChild(this.renameInput);
+         panel.addChild(new Spacer(1));
+-        panel.addChild(new Text(theme.fg("muted", `${keyText("tui.input.submit")} to save · ${keyText("tui.select.cancel")} to cancel`), 1, 0));
++        panel.addChild(new Text(theme.fg("muted", `${keyText("tui.input.submit")} Чтобы спасти · ${keyText("tui.select.cancel")} отменить`), 1, 0));
+         this.buildBaseLayout(panel, { showHeader: false });
+         this.requestRender();
+@@ -876,5 +876,5 @@
+             const message = err instanceof Error ? err.message : String(err);
+             this.header.setLoading(false);
+-            this.header.setStatusMessage({ type: "error", message: `Failed to load sessions: ${message}` }, 4000);
++            this.header.setStatusMessage({ type: "error", message: `Не удалось загрузить сеансы: ${message}` }, 4000);
+             this.sessionList.setSessions([], showCwd);
+             this.requestRender();
+--- a/modes/interactive/components/settings-selector.js
++++ b/modes/interactive/components/settings-selector.js
+@@ -10,16 +10,16 @@
+ const MODEL_PICKER_LAYOUT = { minPrimaryColumnWidth: 12, maxPrimaryColumnWidth: 46 };
+ const THINKING_DESCRIPTIONS = {
+-    off: "No reasoning",
+-    minimal: "Very brief reasoning",
+-    low: "Light reasoning",
+-    medium: "Moderate reasoning",
+-    high: "Deep reasoning",
+-    xhigh: "Extra-high reasoning",
+-    max: "Maximum reasoning",
++    off: "Без рассуждений",
++    minimal: "Минимальные рассуждения",
++    low: "Краткие рассуждения",
++    medium: "Умеренные рассуждения",
++    high: "Глубокие рассуждения",
++    xhigh: "Очень глубокие рассуждения",
++    max: "Максимальная глубина",
+ };
+ const DEFAULT_PROJECT_TRUST_LABELS = {
+-    ask: "Ask",
+-    always: "Always trust",
+-    never: "Never trust",
++    ask: "Спрашивать",
++    always: "Всегда доверять",
++    never: "Никогда не доверять",
+ };
+ const DEFAULT_PROJECT_TRUST_BY_LABEL = new Map(Object.entries(DEFAULT_PROJECT_TRUST_LABELS).map(([value, label]) => [label, value]));
+@@ -27,6 +27,6 @@
+     {
+         key: "anthropicExtraUsage",
+-        label: "Anthropic extra usage",
+-        description: "Warn when Anthropic subscription auth may use paid extra usage",
++        label: "Дополнительные расходы Anthropic",
++        description: "Предупреждать о возможных дополнительных расходах по подписке Anthropic",
+     },
+ ];
+@@ -34,21 +34,21 @@
+     {
+         key: "cacheMisses",
+-        label: "Cache misses",
+-        description: "Show a notice when a response re-bills a significant part of the prompt cache",
++        label: "Промахи кэша",
++        description: "Сообщать о повторной оплате значительной части кэша запроса",
+     },
+     {
+         key: "cacheWarming",
+-        label: "Cache warming",
+-        description: "Show the cost of cache warming requests",
++        label: "Прогрев кэша",
++        description: "Показывать стоимость запросов для прогрева кэша",
+     },
+     {
+         key: "compactionCosts",
+-        label: "Compaction costs",
+-        description: "Show the cost of compactions and branch summaries",
++        label: "Стоимость сжатия",
++        description: "Показывать стоимость сжатия контекста и создания сводок по веткам",
+     },
+     {
+         key: "reasoningDrops",
+-        label: "Reasoning drops",
+-        description: "Show a notice when a provider drops reasoning items from a request",
++        label: "Потеря рассуждений",
++        description: "Сообщать, если провайдер удаляет рассуждения из запроса",
+     },
+ ];
+@@ -96,5 +96,5 @@
+         value: name,
+         label: `${name === currentTheme ? "✓ " : "  "}${name}`,
+-        ...(name === SYSTEM_THEME_NAME ? { description: "Theme created from your terminal's colors" } : {}),
++        ...(name === SYSTEM_THEME_NAME ? { description: "Тема на основе цветов терминала" } : {}),
+     }));
+ }
+@@ -109,6 +109,6 @@
+         {
+             value: AUTOMATIC_THEME_VALUE,
+-            label: "  automatic",
+-            description: "Use separate themes for light and dark terminal appearance",
++            label: "  автоматически",
++            description: "Использовать разные темы для светлого и тёмного фона терминала",
+         },
+         ...items,
+@@ -151,5 +151,5 @@
+         const automaticThemes = defaultAutomaticThemes(currentThemeSetting, availableThemes);
+         const fixedTheme = autoTheme || currentThemeSetting.includes("/") ? undefined : currentThemeSetting;
+-        this.mode = autoTheme ? "automatic" : "single";
++        this.mode = autoTheme ? "автоматически" : "single";
+         this.lightTheme = automaticThemes.lightTheme;
+         this.darkTheme = automaticThemes.darkTheme;
+@@ -172,7 +172,7 @@
+     showSingleMenu() {
+         this.mode = "single";
+-        const menu = new SelectSubmenu("Theme", "Select a theme, or choose automatic to follow terminal appearance.", singleModeThemeItems(this.availableThemes, this.singleTheme), this.singleTheme, (value) => {
++        const menu = new SelectSubmenu("Тема", "Выберите тему или выберите автоматический, чтобы следовать за терминальным внешним видом.", singleModeThemeItems(this.availableThemes, this.singleTheme), this.singleTheme, (value) => {
+             if (value === AUTOMATIC_THEME_VALUE) {
+-                this.mode = "automatic";
++                this.mode = "автоматически";
+                 this.callbacks.onThemePreview?.(this.getThemeSetting());
+                 this.showAutomaticMenu();
+@@ -187,9 +187,9 @@
+     }
+     showAutomaticMenu() {
+-        this.mode = "automatic";
++        this.mode = "автоматически";
+         const content = new Container();
+-        content.addChild(new Text(theme.bold(theme.fg("accent", "Automatic Theme")), 0, 0));
++        content.addChild(new Text(theme.bold(theme.fg("accent", "Автоматическая тема")), 0, 0));
+         content.addChild(new Spacer(1));
+-        content.addChild(new Text(theme.fg("muted", "Choose themes for terminal light and dark appearance."), 0, 0));
++        content.addChild(new Text(theme.fg("muted", "Выберите темы для терминального светлого и темного внешнего вида."), 0, 0));
+         content.addChild(new Text(theme.fg("muted", "Light/dark detection requires terminal support."), 0, 0));
+         content.addChild(new Spacer(1));
+@@ -197,8 +197,8 @@
+             {
+                 id: "light-theme",
+-                label: "Light theme",
+-                description: "Theme to use in automatic mode when the terminal is light",
++                label: "Светлая тема",
++                description: "Тема для светлого фона в автоматическом режиме",
+                 currentValue: this.lightTheme,
+-                submenu: (currentValue, done) => this.createThemeSelect("Light Theme", "Select the theme to use for light terminal appearance", currentValue, done, (value) => {
++                submenu: (currentValue, done) => this.createThemeSelect("Светлая тема", "Выберите тему для использования для внешнего вида светового терминала", currentValue, done, (value) => {
+                     this.lightTheme = value;
+                     this.callbacks.onThemePreview?.(this.getThemeSetting());
+@@ -208,8 +208,8 @@
+             {
+                 id: "dark-theme",
+-                label: "Dark theme",
+-                description: "Theme to use in automatic mode when the terminal is dark",
++                label: "Тёмная тема",
++                description: "Тема для тёмного фона в автоматическом режиме",
+                 currentValue: this.darkTheme,
+-                submenu: (currentValue, done) => this.createThemeSelect("Dark Theme", "Select the theme to use for dark terminal appearance", currentValue, done, (value) => {
++                submenu: (currentValue, done) => this.createThemeSelect("Темная тема", "Выберите тему для использования для темного терминала", currentValue, done, (value) => {
+                     this.darkTheme = value;
+                     this.callbacks.onThemePreview?.(this.getThemeSetting());
+@@ -219,15 +219,15 @@
+             {
+                 id: "apply",
+-                label: "Apply",
+-                description: "Save and go back",
+-                currentValue: "save and go back",
+-                values: ["save and go back"],
++                label: "Применить",
++                description: "Сохранить и вернуться",
++                currentValue: "Спаси и вернись",
++                values: ["Спаси и вернись"],
+             },
+             {
+                 id: "single-mode",
+-                label: "Change mode",
+-                description: "Switch to one theme for light and dark",
+-                currentValue: "switch to single theme",
+-                values: ["switch to single theme"],
++                label: "Сменить режим",
++                description: "Использовать одну тему для обоих вариантов фона",
++                currentValue: "Переключитесь на одну тему",
++                values: ["Переключитесь на одну тему"],
+             },
+         ];
+@@ -290,6 +290,6 @@
+             {
+                 id: "autocompact",
+-                label: "Auto-compact",
+-                description: "Automatically compact context when it gets too large",
++                label: "Автосжатие контекста",
++                description: "Автоматически сжимать контекст, когда он становится слишком большим",
+                 currentValue: config.autoCompact ? "true" : "false",
+                 values: ["true", "false"],
+@@ -297,6 +297,6 @@
+             {
+                 id: "steering-mode",
+-                label: "Steering mode",
+-                description: "Enter while streaming queues steering messages. 'one-at-a-time': deliver one, wait for response. 'all': deliver all at once.",
++                label: "Сообщения во время ответа",
++                description: "Enter во время ответа добавляет уточнение в очередь. Режим one-at-a-time отправляет по одному за раз, all — все сразу.",
+                 currentValue: config.steeringMode,
+                 values: ["one-at-a-time", "all"],
+@@ -304,6 +304,6 @@
+             {
+                 id: "follow-up-mode",
+-                label: "Follow-up mode",
+-                description: `${followUpKey} queues follow-up messages until agent stops. 'one-at-a-time': deliver one, wait for response. 'all': deliver all at once.`,
++                label: "Очередь сообщений",
++                description: `${followUpKey} добавляет сообщение в очередь до завершения работы. Режим one-at-a-time отправляет по одному, all — все сразу.`,
+                 currentValue: config.followUpMode,
+                 values: ["one-at-a-time", "all"],
+@@ -311,6 +311,6 @@
+             {
+                 id: "transport",
+-                label: "Transport",
+-                description: "Preferred transport for providers that support multiple transports",
++                label: "Протокол связи",
++                description: "Предпочтительный протокол, если провайдер поддерживает несколько вариантов",
+                 currentValue: config.transport,
+                 values: ["sse", "websocket", "websocket-cached", "auto"],
+@@ -318,6 +318,6 @@
+             {
+                 id: "share-destination",
+-                label: "Session share destination",
+-                description: "Where to upload sessions with /share (auto prefers Radius when authenticated, otherwise GitHub Gist)",
++                label: "Публикация сеансов",
++                description: "Куда отправлять сеансы по /share. В режиме auto при наличии авторизации используется Radius, иначе GitHub Gist.",
+                 currentValue: config.sessionShareDestination,
+                 values: ["auto", "gist", "radius"],
+@@ -325,6 +325,6 @@
+             {
+                 id: "http-idle-timeout",
+-                label: "HTTP idle timeout",
+-                description: "Maximum idle gap while waiting for HTTP headers or body chunks. Disable for local models that pause longer than five minutes.",
++                label: "Тайм-аут HTTP",
++                description: "Максимальное ожидание заголовков или следующей части ответа HTTP. Отключите для локальных моделей с паузами дольше пяти минут.",
+                 currentValue: formatHttpIdleTimeoutMs(config.httpIdleTimeoutMs),
+                 values: HTTP_IDLE_TIMEOUT_CHOICES.map((choice) => choice.label),
+@@ -332,6 +332,6 @@
+             {
+                 id: "cache-warming-mode",
+-                label: "Cache warming",
+-                description: "off; streaming while the agent runs; idle also between runs while continuation stays profitable",
++                label: "Прогрев кэша",
++                description: "off отключает прогрев, streaming поддерживает его во время работы, idle — также в перерывах, пока это выгодно.",
+                 currentValue: config.cacheWarmingMode,
+                 values: [...CACHE_WARMING_MODES],
+@@ -339,6 +339,6 @@
+             {
+                 id: "hide-thinking",
+-                label: "Hide thinking",
+-                description: "Hide thinking blocks in assistant responses",
++                label: "Скрывать рассуждения",
++                description: "Скрывать блоки рассуждений в ответах помощника",
+                 currentValue: config.hideThinkingBlock ? "true" : "false",
+                 values: ["true", "false"],
+@@ -346,6 +346,6 @@
+             {
+                 id: "mermaid-rendering",
+-                label: "Mermaid diagrams",
+-                description: "Render Mermaid code blocks as Unicode diagrams",
++                label: "Диаграммы Mermaid",
++                description: "Отображать код Mermaid в виде схем из символов Unicode",
+                 currentValue: config.mermaidRenderingMode,
+                 values: ["off", "final", "streaming"],
+@@ -353,6 +353,6 @@
+             {
+                 id: "show-link-urls",
+-                label: "Show link URLs",
+-                description: "Print link targets after link text, also when the terminal makes links clickable",
++                label: "Показывать адреса ссылок",
++                description: "Показывать URL после текста ссылки, даже если на неё можно нажать",
+                 currentValue: config.showLinkUrls ? "true" : "false",
+                 values: ["true", "false"],
+@@ -360,6 +360,6 @@
+             {
+                 id: "collapse-changelog",
+-                label: "Collapse changelog",
+-                description: "Show condensed changelog after updates",
++                label: "Сворачивать список изменений",
++                description: "Показывать краткий список изменений после обновлений",
+                 currentValue: config.collapseChangelog ? "true" : "false",
+                 values: ["true", "false"],
+@@ -367,6 +367,6 @@
+             {
+                 id: "quiet-startup",
+-                label: "Quiet startup",
+-                description: "Disable verbose printing at startup (header: keep only the startup header)",
++                label: "Тихий запуск",
++                description: "Скрывать подробности запуска. В режиме header остаётся только заголовок.",
+                 currentValue: String(config.quietStartup),
+                 values: ["true", "header", "false"],
+@@ -374,6 +374,6 @@
+             {
+                 id: "default-project-trust",
+-                label: "Default project trust",
+-                description: "Fallback behavior when no extension or saved trust decision decides project trust",
++                label: "Доверие к новым проектам",
++                description: "Что делать, если нет сохранённого решения о доверии и расширения его не предоставили",
+                 currentValue: DEFAULT_PROJECT_TRUST_LABELS[config.defaultProjectTrust],
+                 values: Object.values(DEFAULT_PROJECT_TRUST_LABELS),
+@@ -381,6 +381,6 @@
+             {
+                 id: "double-escape-action",
+-                label: "Double-escape action",
+-                description: "Action when pressing Escape twice with empty editor",
++                label: "Двойное нажатие Esc",
++                description: "Действие при двойном нажатии Esc в пустом редакторе",
+                 currentValue: config.doubleEscapeAction,
+                 values: ["tree", "fork", "none"],
+@@ -388,6 +388,6 @@
+             {
+                 id: "tree-filter-mode",
+-                label: "Tree filter mode",
+-                description: "Default filter when opening /tree",
++                label: "Фильтр дерева",
++                description: "Исходный фильтр при открытии /tree",
+                 currentValue: config.treeFilterMode,
+                 values: ["default", "no-tools", "user-only", "labeled-only", "all"],
+@@ -395,6 +395,6 @@
+             {
+                 id: "warnings",
+-                label: "Warnings",
+-                description: "Enable or disable individual warnings",
++                label: "Предупреждения",
++                description: "Настроить отдельные предупреждения",
+                 currentValue: "configure",
+                 submenu: (_currentValue, done) => new ToggleSettingsSubmenu(WARNING_TOGGLES, currentWarnings, SETTINGS_DEFAULTS.warnings, (key, value) => {
+@@ -405,6 +405,6 @@
+             {
+                 id: "notices",
+-                label: "Notices",
+-                description: "Notices about cache misses, cache warming, compaction costs and dropped reasoning",
++                label: "Уведомления",
++                description: "Уведомления о кэше, расходах на сжатие и потере рассуждений",
+                 currentValue: "configure",
+                 submenu: (_currentValue, done) => new ToggleSettingsSubmenu(NOTICE_TOGGLES, currentNotices, SETTINGS_DEFAULTS.notices, (key, shown) => {
+@@ -415,6 +415,6 @@
+             {
+                 id: "model-thinking",
+-                label: "Default thinking level per model",
+-                description: `Override the default thinking level for specific models. ${cycleThinkingKey} cycles in-session.`,
++                label: "Глубина рассуждений по моделям",
++                description: `Настройте глубину рассуждений для отдельных моделей. ${cycleThinkingKey} меняет её в текущем сеансе.`,
+                 currentValue: modelThinkingOverridesSummary(currentModelThinkingLevels),
+                 submenu: (_currentValue, done) => {
+@@ -422,6 +422,6 @@
+                         {
+                             key: "model",
+-                            title: "Per-Model Thinking Level",
+-                            description: "Select a model to configure",
++                            title: "Глубина рассуждений для модели",
++                            description: "Выберите модель для настройки",
+                             options: () => {
+                                 const sorted = [...config.availableDefaultModels].sort((a, b) => {
+@@ -450,6 +450,6 @@
+                                     items.push({
+                                         value: "__none__",
+-                                        label: "No models available",
+-                                        description: "Log in to a provider or configure an API key first",
++                                        label: "Нет доступных моделей",
++                                        description: "Сначала войдите у провайдера или укажите ключ API",
+                                     });
+                                 }
+@@ -464,7 +464,7 @@
+                             title: (ctx) => {
+                                 const m = defaultModelByValue.get(ctx.model);
+-                                return `Thinking Level for ${m ? modelDisplayLabel(m) : ctx.model}`;
++                                return `Уровень мышления для ${m ? modelDisplayLabel(m) : ctx.model}`;
+                             },
+-                            description: "Select default thinking level for this model",
++                            description: "Выберите глубину рассуждений по умолчанию для этой модели",
+                             options: (ctx) => {
+                                 const model = defaultModelByValue.get(ctx.model);
+@@ -481,6 +481,6 @@
+                                     items.push({
+                                         value: CLEAR_OVERRIDE_VALUE,
+-                                        label: "  (clear override)",
+-                                        description: `Revert to global default (${config.thinkingLevel})`,
++                                        label: "  (сбросить настройку)",
++                                        description: `Вернуть общую настройку (${config.thinkingLevel})`,
+                                     });
+                                 }
+@@ -510,6 +510,6 @@
+             {
+                 id: "tui-mode",
+-                label: "TUI mode",
+-                description: "Interface layout; regular mode uses the terminal's normal scrollback",
++                label: "Режим интерфейса",
++                description: "В режиме regular используется обычная прокрутка терминала",
+                 currentValue: config.tuiMode,
+                 values: ["regular", "fullscreen"],
+@@ -517,6 +517,6 @@
+             {
+                 id: "fullscreen-exit-output",
+-                label: "Fullscreen exit output",
+-                description: "Print the transcript or only a session resume hint when exiting fullscreen mode",
++                label: "Вывод при выходе",
++                description: "При выходе из полноэкранного режима вывести переписку или только команду для продолжения",
+                 currentValue: config.fullscreenExitOutput,
+                 values: ["transcript", "resume-hint"],
+@@ -524,6 +524,6 @@
+             {
+                 id: "fullscreen-scrollbar",
+-                label: "Fullscreen scrollbar",
+-                description: "Scrollbar behavior in fullscreen mode; has no effect in regular mode",
++                label: "Полоса прокрутки",
++                description: "Показывать полосу прокрутки в полноэкранном режиме",
+                 currentValue: config.fullscreenScrollbar,
+                 values: ["auto", "always", "hidden"],
+@@ -531,6 +531,6 @@
+             {
+                 id: "fullscreen-copy-on-select",
+-                label: "Fullscreen copy on select",
+-                description: `Automatically copy selected text in fullscreen mode; disable to copy selections with ${keyDisplayText("app.message.copy")}`,
++                label: "Копирование при выделении",
++                description: `Копировать выделенное в полноэкранном режиме. Если отключено, используйте ${keyDisplayText("app.message.copy")}`,
+                 currentValue: config.fullscreenCopyOnSelect ? "true" : "false",
+                 values: ["true", "false"],
+@@ -538,6 +538,6 @@
+             {
+                 id: "fullscreen-wheel-scroll-lines",
+-                label: "Fullscreen wheel scrolling",
+-                description: "Lines per mouse-wheel event in fullscreen mode; 'auto' speeds up fast wheel spins where the terminal does not",
++                label: "Прокрутка колёсиком",
++                description: "Число строк за шаг колеса в полноэкранном режиме. В режиме auto быстрая прокрутка ускоряется.",
+                 currentValue: String(config.fullscreenWheelScrollLines),
+                 values: [
+@@ -551,6 +551,6 @@
+             {
+                 id: "theme",
+-                label: "Theme",
+-                description: "Color theme for the interface",
++                label: "Тема",
++                description: "Цветовая тема интерфейса",
+                 currentValue: config.currentTheme,
+                 submenu: (currentValue, done) => new ThemeSubmenu(currentValue, config.terminalTheme, config.availableThemes, callbacks, done),
+@@ -562,6 +562,6 @@
+             items.splice(1, 0, {
+                 id: "show-images",
+-                label: "Show images",
+-                description: "Render images inline in terminal",
++                label: "Показывать изображения",
++                description: "Показывать изображения прямо в терминале",
+                 currentValue: config.showImages ? "true" : "false",
+                 values: ["true", "false"],
+@@ -569,6 +569,6 @@
+             items.splice(2, 0, {
+                 id: "image-width-cells",
+-                label: "Image width",
+-                description: "Preferred inline image width in terminal cells",
++                label: "Ширина изображений",
++                description: "Ширина изображения в ячейках терминала",
+                 currentValue: String(config.imageWidthCells),
+                 values: ["60", "80", "120"],
+@@ -578,6 +578,6 @@
+         items.splice(supportsImages ? 3 : 1, 0, {
+             id: "auto-resize-images",
+-            label: "Auto-resize images",
+-            description: "Resize large images to 2000x2000 max for better model compatibility",
++            label: "Подгонять размер изображений",
++            description: "Уменьшать большие изображения до 2000×2000 пикселей для совместимости с моделями",
+             currentValue: config.autoResizeImages ? "true" : "false",
+             values: ["true", "false"],
+@@ -587,6 +587,6 @@
+         items.splice(autoResizeIndex + 1, 0, {
+             id: "block-images",
+-            label: "Block images",
+-            description: "Prevent images from being sent to LLM providers",
++            label: "Блокировать изображения",
++            description: "Запретить отправку изображений провайдерам моделей",
+             currentValue: config.blockImages ? "true" : "false",
+             values: ["true", "false"],
+@@ -596,6 +596,6 @@
+         items.splice(blockImagesIndex + 1, 0, {
+             id: "skill-commands",
+-            label: "Skill commands",
+-            description: "Register skills as /skill:name commands",
++            label: "Команды навыков",
++            description: "Регистрировать навыки в виде команд /skill:имя",
+             currentValue: config.enableSkillCommands ? "true" : "false",
+             values: ["true", "false"],
+@@ -605,6 +605,6 @@
+         items.splice(skillCommandsIndex + 1, 0, {
+             id: "show-hardware-cursor",
+-            label: "Show hardware cursor",
+-            description: "Use the terminal cursor instead of Pi's drawn cursor",
++            label: "Системный курсор",
++            description: "Использовать курсор терминала вместо курсора HyxemCLI",
+             currentValue: config.showHardwareCursor ? "true" : "false",
+             values: ["true", "false"],
+@@ -614,6 +614,6 @@
+         items.splice(hardwareCursorIndex + 1, 0, {
+             id: "editor-padding",
+-            label: "Editor padding",
+-            description: "Horizontal padding for input editor (0-3)",
++            label: "Отступ редактора",
++            description: "Боковые отступы поля ввода (0–3)",
+             currentValue: String(config.editorPaddingX),
+             values: ["0", "1", "2", "3"],
+@@ -623,6 +623,6 @@
+         items.splice(editorPaddingIndex + 1, 0, {
+             id: "output-padding",
+-            label: "Output padding",
+-            description: "Horizontal padding for messages, tool output, and command output",
++            label: "Отступ вывода",
++            description: "Боковые отступы сообщений и вывода команд и инструментов",
+             currentValue: String(config.outputPad),
+             values: ["0", "1"],
+@@ -632,6 +632,6 @@
+         items.splice(outputPaddingIndex + 1, 0, {
+             id: "autocomplete-max-visible",
+-            label: "Autocomplete max items",
+-            description: "Max visible items in autocomplete dropdown (3-20)",
++            label: "Число подсказок",
++            description: "Число видимых вариантов автодополнения (3–20)",
+             currentValue: String(config.autocompleteMaxVisible),
+             values: ["3", "5", "7", "10", "15", "20"],
+@@ -641,6 +641,6 @@
+         items.splice(autocompleteIndex + 1, 0, {
+             id: "clear-on-shrink",
+-            label: "Clear on shrink",
+-            description: "Clear empty rows when content shrinks (may cause flicker)",
++            label: "Очищать при уменьшении окна",
++            description: "Очищать пустые строки при сокращении текста. Возможно мерцание.",
+             currentValue: config.clearOnShrink ? "true" : "false",
+             values: ["true", "false"],
+@@ -650,6 +650,6 @@
+         items.splice(clearOnShrinkIndex + 1, 0, {
+             id: "terminal-progress",
+-            label: "Terminal progress",
+-            description: "Show OSC 9;4 progress indicators in the terminal tab bar",
++            label: "Индикатор выполнения",
++            description: "Показывать ход работы во вкладке терминала через OSC 9;4",
+             currentValue: config.showTerminalProgress ? "true" : "false",
+             values: ["true", "false"],
+--- a/modes/interactive/components/settings-submenu.js
++++ b/modes/interactive/components/settings-submenu.js
+@@ -50,5 +50,5 @@
+         // Hint
+         this.addChild(new Spacer(1));
+-        const keysHint = `${keyText("tui.select.confirm")} to select \u00b7 ${keyText("tui.select.cancel")} to go back`;
++        const keysHint = `${keyText("tui.select.confirm")} to select \u00b7 ${keyText("tui.select.cancel")} чтобы вернуться`;
+         const hint = submenuOptions?.searchable ? `  Type to filter \u00b7 ${keysHint}` : `  ${keysHint}`;
+         this.addChild(new Text(theme.fg("dim", hint), 0, 0));
+@@ -127,5 +127,5 @@
+         const step = this.steps[stepIndex];
+         const total = this.steps.length;
+-        const stepLabel = total > 1 ? `Step ${stepIndex + 1}/${total} \u00b7 ` : "";
++        const stepLabel = total > 1 ? `Шаг вперед ${stepIndex + 1}/${total} \u00b7 ` : "";
+         const title = typeof step.title === "function" ? step.title(this.context) : step.title;
+         const desc = typeof step.description === "function" ? step.description(this.context) : step.description;
+--- a/modes/interactive/components/show-images-selector.js
++++ b/modes/interactive/components/show-images-selector.js
+@@ -14,6 +14,6 @@
+         super();
+         const items = [
+-            { value: "yes", label: "Yes", description: "Show images inline in terminal" },
+-            { value: "no", label: "No", description: "Show text placeholder instead" },
++            { value: "yes", label: "Yes", description: "Показать изображения inline в терминале" },
++            { value: "no", label: "No", description: "Показать текстовый заполнитель вместо" },
+         ];
+         // Add top border
+--- a/modes/interactive/components/skill-invocation-message.js
++++ b/modes/interactive/components/skill-invocation-message.js
+@@ -52,5 +52,5 @@
+             const line = theme.fg("customMessageLabel", `\x1b[1m[skill]\x1b[22m `) +
+                 theme.fg("customMessageText", this.skillBlock.name) +
+-                theme.fg("dim", ` (${keyText("app.tools.expand")} to expand)`);
++                theme.fg("dim", ` (${keyText("app.tools.expand")} Расширять`);
+             content.addChild(new Text(line, 0, 0));
+         }
+--- a/modes/interactive/components/status-indicator.js
++++ b/modes/interactive/components/status-indicator.js
+@@ -28,5 +28,5 @@
+     countdown;
+     constructor(ui, attempt, maxAttempts, delayMs) {
+-        const retryMessage = (seconds) => `Retrying (${attempt}/${maxAttempts}) in ${seconds}s... (${keyText("app.interrupt")} to cancel)`;
++        const retryMessage = (seconds) => `Retrying (${attempt}/${maxAttempts}) in ${seconds}s... (${keyText("app.interrupt")} Отменить`;
+         super("retry", ui, (spinner) => theme.fg("warning", spinner), (text) => theme.fg("muted", text), retryMessage(Math.ceil(delayMs / 1000)));
+         this.countdown = new CountdownTimer(delayMs, ui, (seconds) => {
+@@ -44,8 +44,8 @@
+ export class CompactionStatusIndicator extends StatusIndicator {
+     constructor(ui, reason, colorFn) {
+-        const cancelHint = `(${keyText("app.interrupt")} to cancel)`;
++        const cancelHint = `(${keyText("app.interrupt")} Отменить`;
+         const label = reason === "manual"
+-            ? `Compacting context... ${cancelHint}`
+-            : `${reason === "overflow" ? "Context overflow detected, " : ""}Auto-compacting... ${cancelHint}`;
++            ? `Компактный контекст... ${cancelHint}`
++            : `${reason === "overflow" ? "обнаружена переливка контекста, " : ""}Auto-compacting... ${cancelHint}`;
+         super("compaction", ui, colorFn ?? ((spinner) => theme.fg("accent", spinner)), colorFn ?? ((text) => theme.fg("muted", text)), label);
+     }
+@@ -53,5 +53,5 @@
+ export class BranchSummaryStatusIndicator extends StatusIndicator {
+     constructor(ui) {
+-        super("branchSummary", ui, (spinner) => theme.fg("accent", spinner), (text) => theme.fg("muted", text), `Summarizing branch... (${keyText("app.interrupt")} to cancel)`);
++        super("branchSummary", ui, (spinner) => theme.fg("accent", spinner), (text) => theme.fg("muted", text), `Резюмируя ветвь${keyText("app.interrupt")} Отменить`);
+     }
+ }
+--- a/modes/interactive/components/thinking-selector.js
++++ b/modes/interactive/components/thinking-selector.js
+@@ -8,11 +8,11 @@
+ };
+ const LEVEL_DESCRIPTIONS = {
+-    off: "No reasoning",
+-    minimal: "Very brief reasoning",
+-    low: "Light reasoning",
+-    medium: "Moderate reasoning",
+-    high: "Deep reasoning",
+-    xhigh: "Extra-high reasoning",
+-    max: "Maximum reasoning",
++    off: "Без рассуждений",
++    minimal: "Минимальные рассуждения",
++    low: "Краткие рассуждения",
++    medium: "Умеренные рассуждения",
++    high: "Глубокие рассуждения",
++    xhigh: "Очень глубокие рассуждения",
++    max: "Максимальная глубина",
+ };
+ /**
+@@ -35,5 +35,5 @@
+         this.searchInput.focused = value;
+     }
+-    constructor(currentLevel, availableLevels, onSelect, onCancel, onSelectAsDefault, defaultThinkingLevel) {
++    constructor(currentLevel, availableLevels, onSelect, onCancel, onSelectAsDefault, defaultThinkingLevel, provider) {
+         super();
+         this.onSelect = onSelect;
+@@ -43,12 +43,13 @@
+             value: level,
+             label: `${level === currentLevel ? "✓ " : "  "}${level}`,
+-            description: level === defaultThinkingLevel ? `${LEVEL_DESCRIPTIONS[level]} · default` : LEVEL_DESCRIPTIONS[level],
++            description: level === defaultThinkingLevel ? `${LEVEL_DESCRIPTIONS[level]} · по умолчанию` : LEVEL_DESCRIPTIONS[level],
+         }));
+         // Add top border
+         this.addChild(new DynamicBorder());
+         this.addChild(new Spacer(1));
+-        this.addChild(new Text("Thinking Level", 0, 0));
++        this.addChild(new Text("Глубина рассуждений", 0, 0));
+         this.addChild(new Spacer(1));
+-        this.addChild(new Text(`${keyDisplayText("app.thinking.cycle")} cycles thinking levels in-session`, 0, 0));
++        this.addChild(new Text(`${keyDisplayText("app.thinking.cycle")} — сменить уровень`, 0, 0));
++        if (provider === "HyxemAi") this.addChild(new Text(theme.fg("muted", "HyxemAi может игнорировать отдельные уровни. При off параметр не передаётся."), 0, 0));
+         this.addChild(new Spacer(1));
+         this.searchInput = new Input();
+@@ -61,5 +62,5 @@
+         this.addChild(this.selectList);
+         this.addChild(new Spacer(1));
+-        this.addChild(new Text(theme.fg("dim", `  ${keyDisplayText("tui.select.confirm")} to select · ${keyDisplayText("app.thinking.save")} to set as default · ${keyDisplayText("tui.select.cancel")} to cancel`), 0, 0));
++        this.addChild(new Text(theme.fg("dim", `  ${keyDisplayText("tui.select.confirm")} выбрать и сохранить · ${keyDisplayText("tui.select.cancel")} отменить`), 0, 0));
+         // Add bottom border
+         this.addChild(new DynamicBorder());
+--- a/modes/interactive/components/tool-execution.js
++++ b/modes/interactive/components/tool-execution.js
+@@ -112,5 +112,5 @@
+         let text = displayLines.map((line) => theme.fg("toolOutput", line)).join("\n");
+         if (remaining > 0) {
+-            text += `${theme.fg("muted", `\n... (${remaining} more lines,`)} ${keyHint("app.tools.expand", "to expand")}${theme.fg("muted", ")")}`;
++            text += `${theme.fg("muted", `\n... (${remaining} Больше линий,`)} ${keyHint("app.tools.expand", "расширять")}${theme.fg("muted", ")")}`;
+         }
+         return new Text(text, 0, 0);
+--- a/modes/interactive/components/tree-selector.js
++++ b/modes/interactive/components/tree-selector.js
+@@ -470,5 +470,5 @@
+                 break;
+             case "branch_summary":
+-                parts.push("branch summary", entry.summary);
++                parts.push("резюме", entry.summary);
+                 break;
+             case "session_info":
+@@ -487,5 +487,5 @@
+                 break;
+             case "context_edit":
+-                parts.push("context edit", entry.replacement === null ? "omit" : "replace", entry.targetId);
++                parts.push("контекстный редактор", entry.replacement === null ? "omit" : "replace", entry.targetId);
+                 break;
+             case "label":
+@@ -532,5 +532,5 @@
+         }
+         if (this.showLabelTimestamps) {
+-            labels += " [+label time]";
++            labels += " [+знаковое время]";
+         }
+         return labels;
+@@ -539,5 +539,5 @@
+         const lines = [];
+         if (this.filteredNodes.length === 0) {
+-            lines.push(truncateToWidth(theme.fg("muted", "  No entries found"), width));
++            lines.push(truncateToWidth(theme.fg("muted", "  Не найдено ни одного"), width));
+             lines.push(truncateToWidth(theme.fg("muted", `  (0/0)${this.getStatusLabels()}`), width));
+             return lines;
+@@ -645,5 +645,5 @@
+                     }
+                     else {
+-                        result = theme.fg("success", "assistant: ") + theme.fg("muted", "(no content)");
++                        result = theme.fg("success", "assistant: ") + theme.fg("muted", "(без содержания)");
+                     }
+                 }
+@@ -683,5 +683,5 @@
+             }
+             case "branch_summary":
+-                result = theme.fg("warning", `[branch summary]: `) + normalize(entry.summary);
++                result = theme.fg("warning", `[резюме отделения]: `) + normalize(entry.summary);
+                 break;
+             case "model_change":
+@@ -1033,6 +1033,6 @@
+         const query = this.treeList.getSearchQuery();
+         const line = query
+-            ? `  ${theme.fg("muted", "Type to search:")} ${theme.fg("accent", query)}`
+-            : `  ${theme.fg("muted", "Type to search:")} `;
++            ? `  ${theme.fg("muted", "Тип для поиска:")} ${theme.fg("accent", query)}`
++            : `  ${theme.fg("muted", "Тип для поиска:")} `;
+         if (!this.focused)
+             return [truncateToWidth(line, width)];
+@@ -1082,5 +1082,5 @@
+     { keys: ["app.message.copy"], label: "copy" },
+     { keys: ["app.tree.editLabel"], label: "label" },
+-    { keys: ["app.tree.toggleLabelTimestamp"], label: "label time" },
++    { keys: ["app.tree.toggleLabelTimestamp"], label: "Время этикетки" },
+     {
+         keys: [
+@@ -1154,7 +1154,7 @@
+         const indent = "  ";
+         const availableWidth = width - indent.length;
+-        lines.push(truncateToWidth(`${indent}${theme.fg("muted", "Label (empty to remove):")}`, width));
++        lines.push(truncateToWidth(`${indent}${theme.fg("muted", "Метка (пустота для удаления):")}`, width));
+         lines.push(...this.input.render(availableWidth).map((line) => truncateToWidth(`${indent}${line}`, width)));
+-        lines.push(truncateToWidth(`${indent}${keyHint("tui.select.confirm", "save")}  ${keyHint("tui.select.cancel", "cancel")}`, width));
++        lines.push(truncateToWidth(`${indent}${keyHint("tui.select.confirm", "сохранить")}  ${keyHint("tui.select.cancel", "отмена")}`, width));
+         return lines;
+     }
+@@ -1211,5 +1211,5 @@
+         this.addChild(new Spacer(1));
+         this.addChild(new DynamicBorder());
+-        this.addChild(new Text(theme.bold("  Session Tree"), 1, 0));
++        this.addChild(new Text(theme.bold("  Сессионное дерево"), 1, 0));
+         this.addChild(new TreeHelp());
+         this.addChild(this.searchLine);
+--- a/modes/interactive/components/trust-selector.js
++++ b/modes/interactive/components/trust-selector.js
+@@ -6,9 +6,9 @@
+ function formatDecision(trustPath, decision) {
+     if (decision === null) {
+-        return "none";
++        return "нет";
+     }
+-    const label = decision.decision ? "trusted" : "untrusted";
++    const label = decision.decision ? "доверенный" : "без доверия";
+     if (trustPath !== undefined && decision.path !== trustPath) {
+-        return `${label} (inherited from ${decision.path})`;
++        return `${label} (наследуется от ${decision.path})`;
+     }
+     return `${label} (${decision.path})`;
+@@ -30,18 +30,18 @@
+         this.addChild(new DynamicBorder());
+         this.addChild(new Spacer(1));
+-        this.addChild(new Text(theme.fg("accent", theme.bold("Project trust")), 1, 0));
++        this.addChild(new Text(theme.fg("accent", theme.bold("Доверие к проекту")), 1, 0));
+         this.addChild(new Text(theme.fg("muted", options.cwd), 1, 0));
+         this.addChild(new Spacer(1));
+-        this.addChild(new Text(theme.fg("muted", `Saved decision: ${formatDecision(this.trustOptions[0]?.savedPath, options.savedDecision)}`), 1, 0));
+-        this.addChild(new Text(theme.fg("muted", `Current session: ${options.projectTrusted ? "trusted" : "untrusted"}`), 1, 0));
++        this.addChild(new Text(theme.fg("muted", `Сохранённое решение: ${formatDecision(this.trustOptions[0]?.savedPath, options.savedDecision)}`), 1, 0));
++        this.addChild(new Text(theme.fg("muted", `Текущий сеанс: ${options.projectTrusted ? "доверенный" : "без доверия"}`), 1, 0));
+         this.addChild(new Spacer(1));
+         this.listContainer = new Container();
+         this.addChild(this.listContainer);
+         this.addChild(new Spacer(1));
+-        this.addChild(new Text(rawKeyHint("↑↓", "navigate") +
++        this.addChild(new Text(rawKeyHint("↑↓", "навигация") +
+             "  " +
+-            keyHint("tui.select.confirm", "save") +
++            keyHint("tui.select.confirm", "сохранить") +
+             "  " +
+-            keyHint("tui.select.cancel", "cancel"), 1, 0));
++            keyHint("tui.select.cancel", "отмена"), 1, 0));
+         this.addChild(new Spacer(1));
+         this.addChild(new DynamicBorder());
+--- a/modes/interactive/components/user-message-selector.js
++++ b/modes/interactive/components/user-message-selector.js
+@@ -25,5 +25,5 @@
+         const lines = [];
+         if (this.messages.length === 0) {
+-            lines.push(theme.fg("muted", "  No user messages found"));
++            lines.push(theme.fg("muted", "  Не найдено сообщений пользователей"));
+             return lines;
+         }
+@@ -45,5 +45,5 @@
+             // Second line: metadata (position in history)
+             const position = i + 1;
+-            const metadata = `  Message ${position} of ${this.messages.length}`;
++            const metadata = `  Послание ${position} of ${this.messages.length}`;
+             const metadataLine = theme.fg("muted", metadata);
+             lines.push(metadataLine);
+@@ -98,6 +98,6 @@
+         // Add header
+         this.addChild(new Spacer(1));
+-        this.addChild(new Text(theme.bold("Fork from Message"), 1, 0));
+-        this.addChild(new Text(theme.fg("muted", "Select a user message to copy the active path up to that point into a new session"), 1, 0));
++        this.addChild(new Text(theme.bold("Вилка из сообщения"), 1, 0));
++        this.addChild(new Text(theme.fg("muted", "Выберите сообщение пользователя для копирования активного пути до этого момента в новую сессию"), 1, 0));
+         this.addChild(new Spacer(1));
+         this.addChild(new DynamicBorder());

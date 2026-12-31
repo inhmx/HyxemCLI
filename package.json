@@ -1,0 +1,20 @@
+{
+  "name": "hyxemcli",
+  "version": "1.13.0",
+  "private": true,
+  "description": "HyxemCLI — русский терминальный помощник с HyxemAi",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node build/cli/dist/cli.js",
+    "test": "node --test tests/hub.test.mjs tests/cli.test.mjs",
+    "addons": "node scripts/addons.mjs",
+    "setup": "powershell.exe -NoProfile -File scripts/windows.ps1"
+  },
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.12.0"
+  }
+}

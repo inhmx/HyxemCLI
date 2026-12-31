@@ -1,0 +1,3204 @@
+--- a/cli/args.js
++++ b/cli/args.js
+@@ -31,4 +31,5 @@
+     "--no-mcp",
+     "--skill",
++    "--fast",
+     "--no-skills",
+     "-ns",
+@@ -86,5 +87,5 @@
+                 result.diagnostics.push({
+                     type: "error",
+-                    message: `Invalid mode "${mode}". Valid values: text, json, rpc`,
++                    message: `Недействительный режим"${mode}Действительные значения: текст, json, rpc`,
+                 });
+                 continue;
+@@ -176,5 +177,5 @@
+                 result.diagnostics.push({
+                     type: "warning",
+-                    message: `Invalid thinking level "${level}". Valid values: ${VALID_THINKING_LEVELS.join(", ")}`,
++                    message: `Недействительный уровень мышления"${level}". Действительные значения: ${VALID_THINKING_LEVELS.join(", ")}`,
+                 });
+             }
+@@ -223,4 +224,5 @@
+             }
+         }
++        else if (arg === "--fast") { result.hyxemFast = true; }
+         else if (arg === "--no-skills" || arg === "-ns") {
+             result.noSkills = true;
+@@ -257,5 +259,5 @@
+                 result.diagnostics.push({
+                     type: "error",
+-                    message: `Invalid TUI mode "${mode}". Valid values: regular, fullscreen`,
++                    message: `Недействительный режим ТУИ"${mode}". Действительные значения: обычные, полноэкранные`,
+                 });
+             }
+@@ -294,5 +296,5 @@
+         }
+         else if (arg.startsWith("-") && !arg.startsWith("--")) {
+-            result.diagnostics.push({ type: "error", message: `Unknown option: ${arg}` });
++            result.diagnostics.push({ type: "error", message: `Неизвестный вариант: ${arg}` });
+         }
+         else if (!arg.startsWith("-")) {
+@@ -309,209 +311,210 @@
+ export function printHelp(extensionFlags) {
+     const extensionFlagsText = extensionFlags && extensionFlags.length > 0
+-        ? `\n${chalk.bold("Extension CLI Flags:")}\n${extensionFlags
++        ? `\n${chalk.bold("Параметры расширений:")}\n${extensionFlags
+             .map((flag) => {
+             const value = flag.type === "string" ? " <value>" : "";
+-            const description = flag.description ?? `Registered by ${flag.extensionPath}`;
++            const description = flag.description ?? `Зарегистрированный ${flag.extensionPath}`;
+             return `  --${flag.name}${value}`.padEnd(30) + description;
+         })
+             .join("\n")}\n`
+         : "";
+-    console.log(`${chalk.bold(APP_NAME)} - AI coding assistant with read, bash, edit, write tools
+-
+-${chalk.bold("Usage:")}
+-  ${APP_NAME} [options] [--] [@files...] [messages...]
+-
+-${chalk.bold("Commands:")}
+-  ${APP_NAME} install <source> [-l]     Install extension source and add to settings
+-  ${APP_NAME} remove <source> [-l]      Remove extension source from settings
+-  ${APP_NAME} uninstall <source> [-l]   Alias for remove
+-  ${APP_NAME} update [source|self|pi]   Update pi, extensions, or model catalogs
+-  ${APP_NAME} list                      List installed extensions from settings
+-  ${APP_NAME} config [-l]               Open TUI to enable/disable package resources (Tab switches scope)
+-  ${APP_NAME} auth <command>            Log in or out, print credentials, or check provider readiness
+-  ${APP_NAME} mcp <command>             Manage MCP servers
+-  ${APP_NAME} <command> --help          Show help for install/remove/uninstall/update/list/config/auth/mcp
+-
+-${chalk.bold("Options:")}
+-  --provider <name>              Provider to search for --model (requires --model)
+-  --model <pattern>              Model pattern or ID (supports "provider/id" and optional ":<thinking>")
+-  --api-key <key>                API key (defaults to env vars)
+-  --system-prompt <text>         System prompt (default: coding assistant prompt)
+-  --append-system-prompt <text>  Append text or file contents to the system prompt (can be used multiple times)
+-  --mode <mode>                  Output mode: text (default), json, or rpc
+-  --print, -p                    Non-interactive mode: process prompt and exit
+-  --continue, -c                 Continue the most recent session for the current directory
+-  --resume, -r                   Pick a session to resume
+-  --session <path|id>            Open a session by file path or full/partial ID
+-  --session-id <id>              Use the current directory's existing session with the ID, creating it otherwise
+-  --fork <path|id>               Fork a session by file path or full/partial ID into the current directory
+-  --session-dir <dir>            Directory for session storage and lookup (overrides ${ENV_SESSION_DIR} and the sessionDir setting)
+-  --agent-dir <dir>              Config directory for settings, auth, and resources (overrides ${ENV_AGENT_DIR})
+-  --no-session                   Don't save session (ephemeral)
+-  --name, -n <name>              Set session display name
+-  --models <patterns>            Comma-separated model patterns for Ctrl+P cycling
+-                                 Supports globs (anthropic/*, *sonnet*) and fuzzy matching
+-  --no-tools, -nt                Disable all tools by default (built-in and extension)
+-  --no-builtin-tools, -nbt       Disable built-in tools by default but keep extension/custom tools enabled
+-  --tools, -t <tools>            Comma-separated allowlist of tool names or patterns (*) to enable
+-                                 Keeps MCP tools unless an entry starts with mcp__
+-                                 Only +name/-name entries add to or remove from the defaults
+-  --exclude-tools, -xt <tools>   Comma-separated denylist of tool names or patterns (*) to disable
+-                                 Applies to all tools, MCP tools included
+-  --thinking <level>             Set thinking level: off, minimal, low, medium, high, xhigh, max
+-  --extension, -e <path>         Load an extension file or builtin:<name> (can be used multiple times)
+-  --no-extensions, -ne           Disable extension discovery and built-in extensions (explicit -e paths still work)
+-  --no-mcp                       Disable built-in MCP support: no servers connect and no MCP tools
+-  --skill <path>                 Load a skill file or directory (can be used multiple times)
+-  --no-skills, -ns               Disable skills discovery and loading
+-  --prompt-template <path>       Load a prompt template file or directory (can be used multiple times)
+-  --no-prompt-templates, -np     Disable prompt template discovery and loading
+-  --theme <path>                 Load a theme file or directory (can be used multiple times)
+-  --use-theme <name[/name]>      Set the initial interactive theme for this run
+-  --no-themes                    Disable theme discovery and loading
+-  --no-context-files, -nc        Disable AGENTS.md and CLAUDE.md discovery and loading
+-  --export <file> [output]       Export session file to HTML and exit
+-  --list-models [search]         List available models (with optional fuzzy search)
+-  --verbose                      Force verbose startup (overrides quietStartup setting)
+-  --tui-mode <mode>              TUI mode: fullscreen (default) or regular
+-  --approve, -a                  Trust project-local files for this run
+-  --no-approve, -na              Ignore project-local files for this run
+-  --offline                      Disable startup network operations (same as PI_OFFLINE=1)
+-  --                             End option parsing; treat remaining arguments as messages/files
+-  --help, -h                     Show this help
+-  --version, -v                  Show version number
+-
+-Extensions can register additional flags (e.g., --plan from plan-mode extension).${extensionFlagsText}
+-
+-${chalk.bold("Examples:")}
+-  # Print a provider API key for an external client
++    console.log(`${chalk.bold(APP_NAME)} - ИИ-помощник для работы с кодом и файлами
++
++${chalk.bold("Запуск")}
++  ${APP_NAME} [параметры] [--] [@файлы...] [сообщения...]
++
++${chalk.bold("Команды")}
++  ${APP_NAME} install <source> [-l]     Установить расширение и добавить его в настройки
++  ${APP_NAME} remove <source> [-l]      Удалить расширение из настроек
++  ${APP_NAME} uninstall <source> [-l]   Синоним remove
++  ${APP_NAME} update [source|self]   Обновить приложение, расширения или каталоги моделей
++  ${APP_NAME} list                      Показать установленные расширения
++  ${APP_NAME} config [-l]               Настроить ресурсы пакетов (Tab меняет область действия)
++  ${APP_NAME} auth <command>            Управлять входом и проверять доступ к провайдеру
++  ${APP_NAME} mcp <command>             Управлять серверами MCP
++  ${APP_NAME} <command> --help          Показать справку по выбранной команде
++
++${chalk.bold("Параметры")}
++  --provider <name>              Провайдер для поиска модели (требуется --model)
++  --model <pattern>              Шаблон или ID модели, включая provider/id и суффикс :<thinking>
++  --api-key <key>                Ключ API (по умолчанию из окружения)
++  --system-prompt <text>         Системная инструкция
++  --append-system-prompt <text>  Добавить текст или файл к системной инструкции (можно повторять)
++  --mode <mode>                  Формат вывода — text (по умолчанию), json или rpc
++  --print, -p                    Обработать запрос и выйти
++  --continue, -c                 Продолжить последний сеанс в текущей папке
++  --resume, -r                   Выбрать сеанс для продолжения
++  --session <path|id>            Открыть сеанс по пути или полному либо частичному ID
++  --session-id <id>              Открыть или создать сеанс с указанным ID в текущей папке
++  --fork <path|id>               Создать ветку в текущей папке по пути или ID сеанса
++  --session-dir <dir>            Папка сеансов с приоритетом над ${ENV_SESSION_DIR} и sessionDir
++  --agent-dir <dir>              Папка настроек, авторизации и ресурсов с приоритетом над ${ENV_AGENT_DIR}
++  --no-session                   Не сохранять сеанс
++  --name, -n <name>              Задать имя сеанса
++  --models <patterns>            Шаблоны моделей для Ctrl+P через запятую
++                                 Поддерживаются маски (anthropic/*, *sonnet*) и нечёткий поиск
++  --no-tools, -nt                Отключить все инструменты, включая расширения
++  --no-builtin-tools, -nbt       Отключить только встроенные инструменты
++  --tools, -t <tools>            Разрешённые инструменты или маски (*) через запятую
++                                 Инструменты MCP сохраняются, если нет записей с префиксом mcp__
++                                 Используйте +имя или -имя для изменения стандартного набора
++  --exclude-tools, -xt <tools>   Запрещённые инструменты или маски (*) через запятую
++                                 Действует и на инструменты MCP
++  --thinking <level>             Глубина рассуждений — off, minimal, low, medium, high, xhigh, max
++  --extension, -e <path>         Загрузить расширение из файла или builtin:<имя> (можно повторять)
++  --no-extensions, -ne           Отключить автопоиск и встроенные расширения, сохранив -e
++  --no-mcp                       Отключить серверы и инструменты MCP
++  --skill <path>                 Загрузить навык из файла или папки (можно повторять)
++  --fast                         Быстрый запуск без внешних расширений из профиля
++  --no-skills, -ns               Отключить поиск и загрузку навыков
++  --prompt-template <path>       Загрузить шаблон запроса из файла или папки (можно повторять)
++  --no-prompt-templates, -np     Отключить поиск и загрузку шаблонов
++  --theme <path>                 Загрузить тему из файла или папки (можно повторять)
++  --use-theme <name[/name]>      Выбрать тему на этот запуск
++  --no-themes                    Отключить поиск и загрузку тем
++  --no-context-files, -nc        Не загружать AGENTS.md и CLAUDE.md
++  --export <file> [output]       Экспортировать сеанс в HTML и выйти
++  --list-models [search]         Показать доступные модели с необязательным нечётким поиском
++  --verbose                      Подробный вывод при старте независимо от quietStartup
++  --tui-mode <mode>              Режим терминала — fullscreen (по умолчанию) или regular
++  --approve, -a                  Доверять файлам проекта на этот запуск
++  --no-approve, -na              Игнорировать файлы проекта на этот запуск
++  --offline                      Отключить сетевые операции при запуске (PI_OFFLINE=1)
++  --                             Считать следующие аргументы сообщениями или файлами
++  --help, -h                     Показать эту справку
++  --version, -v                  Показать версию
++
++Расширения могут добавлять параметры, например --plan для plan-mode.${extensionFlagsText}
++
++${chalk.bold("Примеры")}
++  # Вывести ключ API для внешнего клиента
+   ${APP_NAME} auth print-api-key --provider openai
+ 
+-  # Print an OAuth bearer token for an external client (refreshes if expired)
++  # Вывести токен OAuth для внешнего клиента с обновлением при необходимости
+   ${APP_NAME} auth print-bearer-token --provider openai-codex
+ 
+-  # Interactive mode
++  # Интерактивный режим
+   ${APP_NAME}
+ 
+-  # Interactive mode with initial prompt
+-  ${APP_NAME} "List all .ts files in src/"
+-
+-  # Include files in initial message
+-  ${APP_NAME} @prompt.md @image.png "What color is the sky?"
+-
+-  # Non-interactive mode (process and exit)
+-  ${APP_NAME} -p "List all .ts files in src/"
+-
+-  # Prompt beginning with a dash
+-  ${APP_NAME} -p -- "- Summarize these points"
+-
+-  # Multiple messages (interactive)
+-  ${APP_NAME} "Read package.json" "What dependencies do we have?"
+-
+-  # Continue previous session
+-  ${APP_NAME} --continue "What did we discuss?"
+-
+-  # Start a named session
+-  ${APP_NAME} --name "Refactor auth module"
+-
+-  # Use different model
+-  ${APP_NAME} --provider openai --model gpt-4o-mini "Help me refactor this code"
+-
+-  # Use model with provider prefix (no --provider needed)
+-  ${APP_NAME} --model openai/gpt-4o "Help me refactor this code"
+-
+-  # Use model with thinking level shorthand
+-  ${APP_NAME} --model sonnet:high "Solve this complex problem"
+-
+-  # Limit model cycling to specific models
++  # Запуск с первым запросом
++  ${APP_NAME} "Перечисли файлы .ts в src/"
++
++  # Прикрепить файлы к запросу
++  ${APP_NAME} @prompt.md @image.png "Какого цвета небо?"
++
++  # Выполнить запрос и выйти
++  ${APP_NAME} -p "Перечисли файлы .ts в src/"
++
++  # Запрос с дефиса
++  ${APP_NAME} -p -- "- Подведи итоги"
++
++  # Несколько сообщений
++  ${APP_NAME} "Прочитай package.json" "Какие у нас зависимости?"
++
++  # Продолжить сеанс
++  ${APP_NAME} --continue "Что мы обсуждали?"
++
++  # Указать имя сеанса
++  ${APP_NAME} --name "Рефакторинг авторизации"
++
++  # Выбрать другую модель
++  ${APP_NAME} --provider openai --model gpt-4o-mini "Помоги улучшить этот код"
++
++  # Указать провайдера в имени модели
++  ${APP_NAME} --model openai/gpt-4o "Помоги улучшить этот код"
++
++  # Указать глубину рассуждений в имени модели
++  ${APP_NAME} --model sonnet:high "Реши эту сложную задачу"
++
++  # Ограничить набор моделей
+   ${APP_NAME} --models claude-sonnet,claude-haiku,gpt-4o
+ 
+-  # Limit to a specific provider with glob pattern
++  # Отобрать модели провайдера по маске
+   ${APP_NAME} --models "github-copilot/*"
+ 
+-  # Cycle models with fixed thinking levels
++  # Задать глубину рассуждений для каждой модели
+   ${APP_NAME} --models sonnet:high,haiku:low
+ 
+-  # Start with a specific thinking level
+-  ${APP_NAME} --thinking high "Solve this complex problem"
+-
+-  # Read-only mode (no file modifications possible)
+-  ${APP_NAME} --tools read,grep,find,ls -p "Review the code in src/"
+-
+-  # Add codemode to the default tools
++  # Задать начальную глубину рассуждений
++  ${APP_NAME} --thinking high "Реши эту сложную задачу"
++
++  # Только чтение файлов
++  ${APP_NAME} --tools read,grep,find,ls -p "Проверь код в src/"
++
++  # Добавить codemode
+   ${APP_NAME} --tools +codemode
+ 
+-  # Codemode with only the tools of one MCP server
++  # Использовать codemode с одним сервером MCP
+   ${APP_NAME} --tools read,bash,codemode,'mcp__radius__*'
+ 
+-  # Disable one tool while keeping the rest available
++  # Отключить один инструмент
+   ${APP_NAME} --exclude-tools ask_question
+ 
+-  # Export a session file to HTML
++  # Экспортировать сеанс в HTML
+   ${APP_NAME} --export ~/${CONFIG_DIR_NAME}/agent/sessions/--path--/session.jsonl
+   ${APP_NAME} --export session.jsonl output.html
+ 
+-${chalk.bold("Environment Variables:")}
+-  ANTHROPIC_AUTH_TOKEN             - Anthropic bearer auth token
+-  ANTHROPIC_API_KEY                - Anthropic Claude API key
+-  ANTHROPIC_OAUTH_TOKEN            - Anthropic OAuth token (alternative to API key)
+-  ANT_LING_API_KEY                 - Ant Ling API key
+-  OPENAI_API_KEY                   - OpenAI GPT API key
+-  AZURE_OPENAI_API_KEY             - Azure OpenAI API key
+-  AZURE_OPENAI_BASE_URL            - Azure OpenAI/Cognitive Services base URL (e.g. https://{resource}.openai.azure.com)
+-  AZURE_OPENAI_RESOURCE_NAME       - Azure OpenAI resource name (alternative to base URL)
+-  AZURE_OPENAI_API_VERSION         - Azure OpenAI API version (default: v1)
+-  AZURE_OPENAI_DEPLOYMENT_NAME_MAP - Azure OpenAI model=deployment map (comma-separated)
+-  DEEPSEEK_API_KEY                 - DeepSeek API key
+-  NVIDIA_API_KEY                   - NVIDIA NIM API key
+-  GEMINI_API_KEY                   - Google Gemini API key
+-  GROQ_API_KEY                     - Groq API key
+-  CEREBRAS_API_KEY                 - Cerebras API key
+-  XAI_API_KEY                      - xAI Grok API key
+-  FIREWORKS_API_KEY                - Fireworks API key
+-  TOGETHER_API_KEY                 - Together AI API key
+-  BASETEN_API_KEY                  - Baseten API key
+-  OPENROUTER_API_KEY               - OpenRouter API key
+-  AI_GATEWAY_API_KEY               - Vercel AI Gateway API key
+-  ZAI_API_KEY                      - ZAI Coding Plan API key (Global)
+-  ZAI_CODING_CN_API_KEY            - ZAI Coding Plan API key (China)
+-  MISTRAL_API_KEY                  - Mistral API key
+-  MINIMAX_API_KEY                  - MiniMax API key
+-  MOONSHOT_API_KEY                 - Moonshot AI API key
+-  OPENCODE_API_KEY                 - OpenCode Zen/OpenCode Go API key
+-  KIMI_API_KEY                     - Kimi For Coding API key
+-  META_API_KEY                     - Meta Model API key
+-  CLOUDFLARE_API_KEY               - Cloudflare API token (Workers AI and AI Gateway)
+-  CLOUDFLARE_ACCOUNT_ID            - Cloudflare account id (required for both)
+-  CLOUDFLARE_GATEWAY_ID            - Cloudflare AI Gateway slug (required for AI Gateway)
+-  QWEN_TOKEN_PLAN_TEAM_API_KEY     - Qwen Token Plan Team API key (international region)
+-  QWEN_TOKEN_PLAN_TEAM_CN_API_KEY  - Qwen Token Plan Team API key (China region)
+-  QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY - Qwen Token Plan Individual API key (international region)
+-  QWEN_TOKEN_PLAN_INDIVIDUAL_CN_API_KEY - Qwen Token Plan Individual API key (China region)
+-  XIAOMI_API_KEY                   - Xiaomi MiMo API key (api.xiaomimimo.com billing)
+-  XIAOMI_TOKEN_PLAN_CN_API_KEY     - Xiaomi MiMo Token Plan API key (China region)
+-  XIAOMI_TOKEN_PLAN_AMS_API_KEY    - Xiaomi MiMo Token Plan API key (Amsterdam region)
+-  XIAOMI_TOKEN_PLAN_SGP_API_KEY    - Xiaomi MiMo Token Plan API key (Singapore region)
+-  AWS_PROFILE                      - AWS profile for Amazon Bedrock
+-  AWS_ACCESS_KEY_ID                - AWS access key for Amazon Bedrock
++${chalk.bold("Переменные окружения")}
++  ANTHROPIC_AUTH_TOKEN             - Anthropic токен доступа
++  ANTHROPIC_API_KEY                - Anthropic Claude ключ API
++  ANTHROPIC_OAUTH_TOKEN            - Anthropic токен OAuth вместо ключа API
++  ANT_LING_API_KEY                 - Ant Ling ключ API
++  OPENAI_API_KEY                   - OpenAI GPT ключ API
++  AZURE_OPENAI_API_KEY             - Azure OpenAI ключ API
++  AZURE_OPENAI_BASE_URL            - Azure OpenAI/Cognitive Services базовый URL (например https://{resource}.openai.azure.com)
++  AZURE_OPENAI_RESOURCE_NAME       - Azure OpenAI имя ресурса вместо базового URL
++  AZURE_OPENAI_API_VERSION         - Azure OpenAI версия API (по умолчанию v1)
++  AZURE_OPENAI_DEPLOYMENT_NAME_MAP - Azure OpenAI пары model=deployment через запятую
++  DEEPSEEK_API_KEY                 - DeepSeek ключ API
++  NVIDIA_API_KEY                   - NVIDIA NIM ключ API
++  GEMINI_API_KEY                   - Google Gemini ключ API
++  GROQ_API_KEY                     - Groq ключ API
++  CEREBRAS_API_KEY                 - Cerebras ключ API
++  XAI_API_KEY                      - xAI Grok ключ API
++  FIREWORKS_API_KEY                - Fireworks ключ API
++  TOGETHER_API_KEY                 - Together AI ключ API
++  BASETEN_API_KEY                  - Baseten ключ API
++  OPENROUTER_API_KEY               - OpenRouter ключ API
++  AI_GATEWAY_API_KEY               - Vercel AI Gateway ключ API
++  ZAI_API_KEY                      - ZAI Coding Plan ключ API (Global)
++  ZAI_CODING_CN_API_KEY            - ZAI Coding Plan ключ API (China)
++  MISTRAL_API_KEY                  - Mistral ключ API
++  MINIMAX_API_KEY                  - MiniMax ключ API
++  MOONSHOT_API_KEY                 - Moonshot AI ключ API
++  OPENCODE_API_KEY                 - OpenCode Zen/OpenCode Go ключ API
++  KIMI_API_KEY                     - Kimi For Coding ключ API
++  META_API_KEY                     - Meta Model ключ API
++  CLOUDFLARE_API_KEY               - Cloudflare токен API (Workers AI and AI Gateway)
++  CLOUDFLARE_ACCOUNT_ID            - Cloudflare ID аккаунта для обоих вариантов
++  CLOUDFLARE_GATEWAY_ID            - Cloudflare AI Gateway идентификатор для AI Gateway
++  QWEN_TOKEN_PLAN_TEAM_API_KEY     - Qwen Token Plan Team ключ API (международный регион)
++  QWEN_TOKEN_PLAN_TEAM_CN_API_KEY  - Qwen Token Plan Team ключ API (Китай)
++  QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY - Qwen Token Plan Individual ключ API (международный регион)
++  QWEN_TOKEN_PLAN_INDIVIDUAL_CN_API_KEY - Qwen Token Plan Individual ключ API (Китай)
++  XIAOMI_API_KEY                   - Xiaomi MiMo ключ API (api.xiaomimimo.com billing)
++  XIAOMI_TOKEN_PLAN_CN_API_KEY     - Xiaomi MiMo Token Plan ключ API (Китай)
++  XIAOMI_TOKEN_PLAN_AMS_API_KEY    - Xiaomi MiMo Token Plan ключ API (Амстердам)
++  XIAOMI_TOKEN_PLAN_SGP_API_KEY    - Xiaomi MiMo Token Plan ключ API (Сингапур)
++  AWS_PROFILE                      - AWS профиль для Amazon Bedrock
++  AWS_ACCESS_KEY_ID                - AWS ключ доступа для Amazon Bedrock
+   AWS_SECRET_ACCESS_KEY            - AWS secret key for Amazon Bedrock
+-  AWS_BEARER_TOKEN_BEDROCK         - Bedrock API key (bearer token)
+-  AWS_REGION                       - AWS region for Amazon Bedrock (e.g., us-east-1)
+-  ${ENV_AGENT_DIR.padEnd(32)} - Config directory (default: ~/${CONFIG_DIR_NAME}/agent, overridden by --agent-dir)
+-  ${ENV_SESSION_DIR.padEnd(32)} - Session storage directory (overridden by --session-dir)
+-  PI_PACKAGE_DIR                   - Override package directory (for Nix/Guix store paths)
+-  PI_OFFLINE                       - Disable startup network operations when set to 1/true/yes
+-  PI_SELF_UPDATE_COMMAND           - Command pi update runs to update pi itself ({packageName}, {version}, {installSpec})
+-  PI_SHARE_VIEWER_URL              - Base URL for /share command (default: https://pi.dev/session/)
+-
+-${chalk.bold("Built-in Tool Names:")}
+-  read       - Read file contents
+-  bash       - Execute bash commands
+-  powershell - Execute PowerShell commands on Windows
+-  edit       - Edit files with find/replace
+-  write      - Write files (creates/overwrites)
+-  grep       - Search file contents (read-only, off by default)
+-  find       - Find files by glob pattern (read-only, off by default)
+-  ls         - List directory contents (read-only, off by default)
++  AWS_BEARER_TOKEN_BEDROCK         - Bedrock ключ API (bearer token)
++  AWS_REGION                       - AWS регион для Amazon Bedrock (например, us-east-1)
++  ${ENV_AGENT_DIR.padEnd(32)} - Папка настроек (по умолчанию ~/${CONFIG_DIR_NAME}/agent, приоритет у --agent-dir)
++  ${ENV_SESSION_DIR.padEnd(32)} - Папка сеансов (приоритет у --session-dir)
++  PI_PACKAGE_DIR                   - Папка пакета для Nix/Guix
++  PI_OFFLINE                       - Отключить сеть при запуске значением 1/true/yes
++  PI_SELF_UPDATE_COMMAND           - Команда обновления HyxemCLI ({packageName}, {version}, {installSpec})
++  PI_SHARE_VIEWER_URL              - Базовый URL для /share (по умолчанию https://pi.dev/session/)
++
++${chalk.bold("Встроенные инструменты")}
++  read       - Чтение файлов
++  bash       - Выполнение команд Bash
++  powershell - Выполнение команд PowerShell в Windows
++  edit       - Поиск и замена в файлах
++  write      - Создание и перезапись файлов
++  grep       - Поиск в содержимом файлов (только чтение, по умолчанию отключено)
++  find       - Поиск файлов по маске (только чтение, по умолчанию отключено)
++  ls         - Просмотр содержимого папки (только чтение, по умолчанию отключено)
+ `);
+ }
+--- a/cli/auth-check.js
++++ b/cli/auth-check.js
+@@ -9,10 +9,10 @@
+         const resolved = resolveCliModel({ cliProvider, cliModel, modelRuntime });
+         if (resolved.error || !resolved.model) {
+-            throw new AuthCommandError(resolved.error ?? `Unable to resolve model "${cliModel}"`);
++            throw new AuthCommandError(resolved.error ?? `Не удалось найти модель "${cliModel}"`);
+         }
+         provider = resolved.model.provider;
+     }
+     if (!provider)
+-        throw new AuthCommandError("Unable to resolve an auth provider");
++        throw new AuthCommandError("Не удалось выбрать провайдера для авторизации");
+     if (modelRuntime.getError()) {
+         return { status: "invalid", provider, reason: "invalid_state" };
+--- a/cli/auth-command.js
++++ b/cli/auth-command.js
+@@ -8,5 +8,5 @@
+ };
+ export function getAuthCommandName(kind) {
+-    return kind === "check" ? "auth check" : kind === "api_key" ? "auth print-api-key" : "auth print-bearer-token";
++    return kind === "check" ? "проверка зуда" : kind === "api_key" ? "auth print-api-key" : "auth print-bearer-token";
+ }
+ export function getAuthCommandUsage(kind) {
+@@ -18,34 +18,33 @@
+ }
+ export function printAuthCommandHelp() {
+-    console.log(`Usage:
+-  pi auth login <provider> [--api-key] [--no-browser]
+-  pi auth logout <provider>
+-  pi auth print-api-key [--provider <provider>] [--model <model>]
+-  pi auth print-bearer-token [--provider <provider>] [--model <model>] [--min-expiry <duration>]
+-  pi auth check [--provider <provider>] [--model <model>] [--json] [--credentials] [--no-refresh]
++    console.log(`Использование
++  HyxemCLI auth login <provider> [--api-key] [--no-browser]
++  HyxemCLI auth logout <provider>
++  HyxemCLI auth print-api-key [--provider <provider>] [--model <model>]
++  HyxemCLI auth print-bearer-token [--provider <provider>] [--model <model>] [--min-expiry <duration>]
++  HyxemCLI auth check [--provider <provider>] [--model <model>] [--json] [--credentials] [--no-refresh]
+ 
+-Log in to and out of model providers, print their credentials for external clients, or check that they are ready.
+-Credentials are stored in ~/.pi/agent/auth.json.
++Данные для входа хранятся в ~/.pi/agent/auth.json.
+ 
+-Commands:
+-  login <provider>        Sign in with an account in the browser, or save an API key, then exit
+-  logout <provider>       Remove the stored credentials; environment variables and models.json stay
+-  print-api-key           Print the resolved API key
+-  print-bearer-token      Print a resolved OAuth bearer token (refreshes if expired)
+-  check                   Print ready, not_ready, or invalid; exit with 0, 1, or 2
++Команды
++  login <provider>        Войти через браузер или сохранить ключ API
++  logout <provider>       Удалить данные входа, сохранив переменные окружения и models.json
++  print-api-key           Вывести ключ API
++  print-bearer-token      Вывести токен OAuth с обновлением при истечении срока действия
++  check                   Проверить доступ. Для ready, not_ready и invalid коды выхода равны 0, 1 и 2
+ 
+-Options for print-api-key, print-bearer-token, and check (at least one is required):
+-  --provider <provider>   Resolve credentials for a provider
+-  --model <model>         Resolve credentials from a model
++Для print-api-key, print-bearer-token и check укажите хотя бы один параметр
++  --provider <provider>   Выбрать провайдера
++  --model <model>         Определить данные входа по модели
+ 
+-Options for login:
+-  --api-key               Save an API key instead of signing in with an account
+-  --no-browser            Do not open a browser; use another sign-in method, e.g. device code
++Параметры входа
++  --api-key               Сохранить ключ API
++  --no-browser            Войти без браузера, например по коду устройства
+ 
+-Other options:
+-  --min-expiry <duration> Minimum remaining token lifetime for print-bearer-token, e.g. 30m or 1h
+-  --json                  Print the check result as JSON
+-  --credentials           Emit the credential from check, or include it in JSON output
+-  --no-refresh            Do not refresh expired OAuth credentials during check`);
++Другие параметры
++  --min-expiry <duration> Минимальный остаток срока действия токена, например 30m или 1h
++  --json                  Показать результат проверки в JSON
++  --credentials           Включить секретные данные в результат проверки
++  --no-refresh            Не обновлять токены OAuth при проверке`);
+ }
+ export function parseAuthCommand(args) {
+@@ -60,5 +59,5 @@
+                 : undefined;
+     if (!kind) {
+-        throw new AuthCommandError(`Unknown auth command "${args[1] ?? ""}". Use "${APP_NAME} auth login", "${APP_NAME} auth logout", "${APP_NAME} auth print-api-key", "${APP_NAME} auth print-bearer-token", or "${APP_NAME} auth check".`);
++        throw new AuthCommandError(`Неизвестная команда "${args[1] ?? ""}". Use "${APP_NAME} авторизованный логин", "${APP_NAME} "Авт Лоут", "${APP_NAME} auth print-api-key", "${APP_NAME} auth print-bearer-token, или${APP_NAME} Проверка на зуда".`);
+     }
+     const commandArgs = [];
+@@ -83,5 +82,5 @@
+         if (arg === "--json" || arg === "--credentials" || arg === "--no-refresh") {
+             if (kind !== "check")
+-                throw new AuthCommandError(`${arg} is only supported by auth check`);
++                throw new AuthCommandError(`${arg} Поддерживается только проверками`);
+             if (arg === "--json")
+                 json = true;
+--- a/cli/auth-login.js
++++ b/cli/auth-login.js
+@@ -25,10 +25,10 @@
+             .map((candidate) => candidate.id)
+             .sort();
+-        terminal.error(`Unknown provider "${replaceControlCharacters(providerRef)}".`);
+-        terminal.error(`Providers: ${loginProviders.join(", ")}`);
++        terminal.error(`Неизвестный провайдер "${replaceControlCharacters(providerRef)}".`);
++        terminal.error(`Провайдеры: ${loginProviders.join(", ")}`);
+         return 1;
+     }
+     if (!terminal.interactive) {
+-        terminal.error(`"${AUTH_LOGIN_USAGE}" requires an interactive terminal`);
++        terminal.error(`"${AUTH_LOGIN_USAGE}"требуется интерактивный терминал`);
+         return 1;
+     }
+@@ -38,5 +38,5 @@
+         return 1;
+     }
+-    const signedInLabel = provider.auth.oauth?.signedInLabel ?? `Logged in to ${provider.name}`;
++    const signedInLabel = provider.auth.oauth?.signedInLabel ?? `Залезть внутрь ${provider.name}`;
+     try {
+         await modelRuntime.login(provider.id, authType.type, createLoginInteraction(provider.id, authType.type, request, terminal, signal), { getDeviceId: options.getDeviceId });
+@@ -45,15 +45,15 @@
+         const message = error instanceof Error ? error.message : String(error);
+         if (error instanceof CredentialSynchronizationError) {
+-            terminal.error(`${signedInLabel}, but local model state could not be synchronized: ${message}`);
++            terminal.error(`${signedInLabel}Но местное модельное состояние не удалось синхронизировать: ${message}`);
+         }
+         else if (signal.aborted || message === "Login cancelled") {
+-            terminal.error("Login cancelled.");
++            terminal.error("Логин отменен.");
+         }
+         else {
+-            terminal.error(`Failed to log in to ${provider.name}: ${message}`);
+-        }
+-        return 1;
+-    }
+-    terminal.write(`${authType.type === "oauth" ? signedInLabel : `Saved API key for ${provider.name}`}. Credentials saved to ${getAuthPath()}`);
++            terminal.error(`Не удалось войти в ${provider.name}: ${message}`);
++        }
++        return 1;
++    }
++    terminal.write(`${authType.type === "oauth" ? signedInLabel : `Сохраненный API-ключ для ${provider.name}`}Полномочия, сохраненные для ${getAuthPath()}`);
+     await refreshProviderCatalog(provider, modelRuntime, terminal, signal);
+     if (provider.id === RADIUS_PROVIDER_ID)
+@@ -62,5 +62,5 @@
+ }
+ function parseLoginRequest(args) {
+-    const usage = { type: "invalid", message: `Usage: ${AUTH_LOGIN_USAGE}` };
++    const usage = { type: "invalid", message: `Использование: ${AUTH_LOGIN_USAGE}` };
+     const request = { providerRef: "", apiKey: false, browser: true };
+     for (const arg of args) {
+@@ -94,6 +94,6 @@
+         return { type: "unavailable", message: `${provider.name} has no API key login. Omit --api-key to sign in.` };
+     }
+-    const method = provider.auth.apiKey?.name ?? "ambient credentials";
+-    return { type: "unavailable", message: `${provider.name} is configured outside ${APP_NAME} (${method}).` };
++    const method = provider.auth.apiKey?.name ?? "амбивалентные данные";
++    return { type: "unavailable", message: `${provider.name} сконфигурирован снаружи ${APP_NAME} (${method}).` };
+ }
+ /** Adapt provider prompts and events to the command's selected sign-in method. */
+@@ -135,5 +135,5 @@
+         notify(event) {
+             if (event.type === "auth_url") {
+-                terminal.write(`Open this URL to sign in:\n  ${displayUrl(event.url)}`);
++                terminal.write(`Откройте этот URL для входа:\n  ${displayUrl(event.url)}`);
+                 if (event.instructions)
+                     terminal.write(event.instructions);
+@@ -142,21 +142,21 @@
+                     terminal.openUrl(target);
+                 // Providers without a method choice have nothing else to offer, so they get no hint.
+-                const rerun = `"${APP_NAME} auth login ${providerId} --no-browser"`;
++                const rerun = `"${APP_NAME} авторизованный ${providerId} --no-browser"`;
+                 const [onlyMethod, ...moreMethods] = skippedMethods;
+                 if (onlyMethod !== undefined && moreMethods.length === 0) {
+-                    terminal.write(`To use "${onlyMethod}" instead, run ${rerun}`);
++                    terminal.write(`Для использования "${onlyMethod}" instead, run ${rerun}`);
+                 }
+                 else if (onlyMethod !== undefined) {
+                     const labels = skippedMethods.map((label) => `"${label}"`).join(", ");
+-                    terminal.write(`Other sign-in methods: ${labels}. Run ${rerun} to choose one.`);
++                    terminal.write(`Другие методы входа: ${labels}. Run ${rerun} Чтобы выбрать один.`);
+                 }
+             }
+             else if (event.type === "device_code") {
+-                terminal.write(`Open ${displayUrl(event.verificationUri)} and enter code: ${event.userCode}`);
++                terminal.write(`Open ${displayUrl(event.verificationUri)} и ввести код: ${event.userCode}`);
+                 const target = webUrl(event.verificationUri);
+                 if (target !== undefined && request.browser && event.openBrowserOnConfirm !== false) {
+                     terminal.openUrl(target);
+                 }
+-                terminal.write("Waiting for authentication...");
++                terminal.write("В ожидании аутентификации...");
+             }
+             else if (event.type === "info") {
+@@ -182,5 +182,5 @@
+         if (option)
+             return option.id;
+-        terminal.write(`Enter a number from 1 to ${options.length}.`);
++        terminal.write(`Введите число от 1 до ${options.length}.`);
+     }
+ }
+@@ -189,5 +189,5 @@
+     // The login is saved by now, so Ctrl+C only skips the refresh.
+     const cancelled = () => {
+-        terminal.write(`Skipped the ${provider.name} model catalog refresh; ${APP_NAME} refreshes it on next start.`);
++        terminal.write(`Промахнулся ${provider.name} обновление каталога моделей; ${APP_NAME} Обновите его на следующем старте.`);
+     };
+     try {
+@@ -200,8 +200,8 @@
+         }
+         else if (result.aborted) {
+-            terminal.write(`The ${provider.name} model catalog refresh timed out; ${APP_NAME} refreshes it on next start.`);
++            terminal.write(`The ${provider.name} обновленный каталог моделей; ${APP_NAME} Обновите его на следующем старте.`);
+         }
+         else if (result.errors.size > 0) {
+-            terminal.write(`The ${provider.name} model catalog could not be refreshed; ${APP_NAME} retries on next start.`);
++            terminal.write(`The ${provider.name} каталог моделей не может быть обновлен; ${APP_NAME} повторные попытки на следующем старте.`);
+         }
+     }
+@@ -211,5 +211,5 @@
+             return;
+         }
+-        terminal.write(`The ${provider.name} model catalog could not be refreshed: ${error instanceof Error ? error.message : String(error)}`);
++        terminal.write(`The ${provider.name} Модельный каталог не удалось обновить: ${error instanceof Error ? error.message : String(error)}`);
+     }
+ }
+@@ -225,8 +225,8 @@
+     try {
+         const replaced = addMcpServerConfig(plan.mcpPath, plan.name, plan.config);
+-        terminal.write(`${replaced ? "Updated" : "Added"} MCP server "${plan.name}" in ${plan.mcpPath} using the ${provider.name} login.`);
++        terminal.write(`${replaced ? "Обновлено" : "Добавлено"} Сервер MCP${plan.name}" in ${plan.mcpPath} используя ${provider.name} login.`);
+     }
+     catch (error) {
+-        terminal.error(`Could not update ${plan.mcpPath}: ${error instanceof Error ? error.message : String(error)}`);
++        terminal.error(`Не может быть обновлен ${plan.mcpPath}: ${error instanceof Error ? error.message : String(error)}`);
+     }
+ }
+--- a/cli/auth-logout.js
++++ b/cli/auth-logout.js
+@@ -12,5 +12,5 @@
+     const [providerRef, ...rest] = args;
+     if (providerRef === undefined || providerRef.startsWith("-") || rest.length > 0) {
+-        terminal.error(`Usage: ${AUTH_LOGOUT_USAGE}`);
++        terminal.error(`Использование: ${AUTH_LOGOUT_USAGE}`);
+         return 1;
+     }
+@@ -20,5 +20,5 @@
+     }
+     catch (error) {
+-        terminal.error(`Could not read stored credentials: ${error instanceof Error ? error.message : String(error)}`);
++        terminal.error(`Не удалось прочитать сохраненные учетные данные: ${error instanceof Error ? error.message : String(error)}`);
+         return 1;
+     }
+@@ -27,12 +27,12 @@
+     const credential = stored.find((candidate) => candidate.providerId === (provider?.id ?? providerRef));
+     if (!provider && !credential) {
+-        terminal.error(`Unknown provider "${replaceControlCharacters(providerRef)}".`);
++        terminal.error(`Неизвестный провайдер "${replaceControlCharacters(providerRef)}".`);
+         const storedIds = stored.map((credential) => credential.providerId).sort();
+-        terminal.error(`Stored credentials: ${storedIds.join(", ") || "none"}`);
++        terminal.error(`Хранимые учетные данные: ${storedIds.join(", ") || "none"}`);
+         return 1;
+     }
+     const providerName = provider?.name ?? providerRef;
+     if (!credential) {
+-        terminal.write(`No stored credentials for ${providerName}. Environment variables and models.json config are unchanged.`);
++        terminal.write(`Не хранимые учетные данные для ${providerName}. Environment variables and models.json config are unchanged.`);
+         return 0;
+     }
+@@ -43,14 +43,14 @@
+         const message = error instanceof Error ? error.message : String(error);
+         if (error instanceof CredentialSynchronizationError) {
+-            terminal.error(`Credentials removed for ${providerName}, but local model state could not be synchronized: ${message}`);
++            terminal.error(`Полномочия удалены для ${providerName}Но местное модельное состояние не удалось синхронизировать: ${message}`);
+         }
+         else {
+-            terminal.error(`Logout failed: ${message}`);
++            terminal.error(`Лог-аут провалился: ${message}`);
+         }
+         return 1;
+     }
+     terminal.write(credential.type === "oauth"
+-        ? `Logged out of ${providerName}.`
+-        : `Removed stored API key for ${providerName}. Environment variables and models.json config are unchanged.`);
++        ? `Вылез из ${providerName}.`
++        : `Удаленный сохраненный API-ключ для ${providerName}. Environment variables and models.json config are unchanged.`);
+     return 0;
+ }
+--- a/cli/auth-terminal.js
++++ b/cli/auth-terminal.js
+@@ -16,5 +16,5 @@
+     return new Promise((resolve, reject) => {
+         if (signal.aborted) {
+-            reject(new Error("Login cancelled"));
++            reject(new Error("Логин отменен"));
+             return;
+         }
+@@ -29,5 +29,5 @@
+         const onAbort = () => {
+             finish();
+-            reject(new Error("Login cancelled"));
++            reject(new Error("Логин отменен"));
+         };
+         const onData = (data) => {
+--- a/cli/credential-print.js
++++ b/cli/credential-print.js
+@@ -15,10 +15,10 @@
+         const provider = modelRuntime.getProvider(cliProvider);
+         if (!provider) {
+-            throw new AuthCommandError(`Unknown provider "${cliProvider}". Use --list-models to see available providers.`);
++            throw new AuthCommandError(`Неизвестный провайдер "${cliProvider}". Список провайдеров доступен через --list-models.`);
+         }
+         if (cliModel) {
+             const resolved = resolveCliModel({ cliProvider: provider.id, cliModel, modelRuntime });
+             if (resolved.error || !resolved.model) {
+-                throw new AuthCommandError(resolved.error ?? "Unable to resolve the requested provider/model");
++                throw new AuthCommandError(resolved.error ?? "Не удалось определить провайдера или модель");
+             }
+             providers.push({ id: provider.id, model: resolved.model });
+@@ -65,12 +65,12 @@
+         const type = providerId ? credentialTypes.get(providerId) : undefined;
+         if (cliProvider && kind === "api_key" && type === "oauth") {
+-            throw new AuthCommandError(`Provider "${providerId}" is configured with OAuth, not an API key`);
++            throw new AuthCommandError(`Provider "${providerId}"настроен с помощью OAuth, а не API-ключа`);
+         }
+         if (cliProvider && kind === "bearer_token" && type !== "oauth") {
+-            throw new AuthCommandError(`Provider "${providerId}" is not configured with an OAuth bearer token`);
++            throw new AuthCommandError(`Provider "${providerId}"не сконфигурирован с токеном предъявителя OAuth`);
+         }
+-        throw new AuthCommandError(`No usable ${kind === "api_key" ? "API key" : "OAuth bearer token"} is configured`);
++        throw new AuthCommandError(`Не пригодный для использования ${kind === "api_key" ? "API key" : "OAuth bearer token"} конфигурируется`);
+     }
+-    throw new AuthCommandError(`Multiple configured providers matched (${credentials.map(({ providerId }) => providerId).join(", ")}). Specify --provider.`);
++    throw new AuthCommandError(`Несколько настроенных провайдеров совпадают (${credentials.map(({ providerId }) => providerId).join(", ")}). Specify --provider.`);
+ }
+ //# sourceMappingURL=credential-print.js.map
+--- a/cli/file-processor.js
++++ b/cli/file-processor.js
+@@ -22,5 +22,5 @@
+         }
+         catch {
+-            console.error(chalk.red(`Error: File not found: ${absolutePath}`));
++            console.error(chalk.red(`Ошибка: файл не найден ${absolutePath}`));
+             process.exit(1);
+         }
+@@ -62,5 +62,5 @@
+             catch (error) {
+                 const message = error instanceof Error ? error.message : String(error);
+-                console.error(chalk.red(`Error: Could not read file ${absolutePath}: ${message}`));
++                console.error(chalk.red(`Ошибка: не могу прочитать файл ${absolutePath}: ${message}`));
+                 process.exit(1);
+             }
+--- a/cli/list-models.js
++++ b/cli/list-models.js
+@@ -33,5 +33,5 @@
+     }
+     if (filteredModels.length === 0) {
+-        console.log(`No models matching "${searchPattern}"`);
++        console.log(`Нет моделей по запросу "${searchPattern}"`);
+         return;
+     }
+@@ -44,14 +44,14 @@
+         context: formatTokenCount(m.contextWindow),
+         maxOut: formatTokenCount(m.maxTokens),
+-        thinking: m.reasoning ? "yes" : "no",
+-        images: m.input.includes("image") ? "yes" : "no",
++        thinking: m.reasoning ? "да" : "нет",
++        images: m.input.includes("image") ? "да" : "нет",
+     }));
+     const headers = {
+-        provider: "provider",
+-        model: "model",
+-        context: "context",
+-        maxOut: "max-out",
+-        thinking: "thinking",
+-        images: "images",
++        provider: "провайдер",
++        model: "модель",
++        context: "контекст",
++        maxOut: "ответ",
++        thinking: "рассуждения",
++        images: "изображения",
+     };
+     const widths = {
+--- a/extensions/codemode/execute.js
++++ b/extensions/codemode/execute.js
+@@ -94,5 +94,5 @@
+     if (typeof value === "string" && MODEL_TYPES.has(value))
+         return value;
+-    throw new Error(`Unknown model type ${JSON.stringify(value)}. Use "chat", "image", or "classifier".`);
++    throw new Error(`Неизвестный тип модели ${JSON.stringify(value)}. Use "chat", "image", or "classifier".`);
+ }
+ function toProvider(value) {
+@@ -100,5 +100,5 @@
+         return undefined;
+     if (typeof value !== "string")
+-        throw new Error("provider must be a string");
++        throw new Error("Провайдер должен быть веревкой");
+     return value;
+ }
+@@ -118,5 +118,5 @@
+         return String(value);
+     if (Array.isArray(value))
+-        return value.length === 0 ? "an empty array" : "an array";
++        return value.length === 0 ? "пустой массив" : "массив";
+     if (typeof value === "object") {
+         const keys = Object.keys(value);
+@@ -130,7 +130,7 @@
+ /** Check a script's classifier context, so mistakes fail with the expected shape instead of a provider error. */
+ function checkClassifierContext(context) {
+-    const fail = (problem) => new Error(`models.classify() ${problem}. Expected context: ${CLASSIFIER_CONTEXT_SHAPE}. See "Classify" in ${CODEMODE_DOCS_PATH}.`);
++    const fail = (problem) => new Error(`models.classify() ${problem}Ожидаемый контекст: ${CLASSIFIER_CONTEXT_SHAPE}. See "Classify" in ${CODEMODE_DOCS_PATH}.`);
+     if (typeof context !== "object" || context === null || Array.isArray(context)) {
+-        throw fail(`expects a context object as its second argument, got ${describeValue(context)}`);
++        throw fail(`ожидает контекстный объект в качестве своего второго аргумента, полученного ${describeValue(context)}`);
+     }
+     const { state, images, questions } = context;
+@@ -143,5 +143,5 @@
+         images.forEach((image, index) => {
+             if (image?.type !== "image" || typeof image.data !== "string" || typeof image.mimeType !== "string") {
+-                throw fail(`context.images[${index}] must be an image block, got ${describeValue(image)}`);
++                throw fail(`context.images[${index}] должен быть блоком изображения, полученным ${describeValue(image)}`);
+             }
+         });
+@@ -157,9 +157,9 @@
+         const at = `context.questions.${id}`;
+         if (typeof question !== "object" || question === null || Array.isArray(question)) {
+-            throw fail(`${at} must be a question object, got ${describeValue(question)}`);
++            throw fail(`${at} должен быть предметом вопроса, должен быть ${describeValue(question)}`);
+         }
+         const { type, instructions, criteria } = question;
+         if (typeof instructions !== "string")
+-            throw fail(`${at}.instructions must be a string`);
++            throw fail(`${at}Инструкции должны быть строкой`);
+         if (type === "choice") {
+             if (typeof criteria !== "object" ||
+@@ -167,10 +167,10 @@
+                 Array.isArray(criteria) ||
+                 !isStrings(Object.values(criteria))) {
+-                throw fail(`${at} is a "choice" question, so criteria must map each label to its meaning`);
++                throw fail(`${at} Это вопрос «выбора», поэтому критерии должны сопоставлять каждый ярлык со значением`);
+             }
+         }
+         else if (type === "score") {
+             if (!Array.isArray(criteria) || !isStrings(criteria)) {
+-                throw fail(`${at} is a "score" question, so criteria must list the levels as strings, lowest first`);
++                throw fail(`${at} Это вопрос «оценки», поэтому критерии должны перечислять уровни как строки, самые низкие сначала`);
+             }
+         }
+@@ -182,5 +182,5 @@
+         }
+         else {
+-            throw fail(`${at}.type must be "choice", "score", or "bool", got ${JSON.stringify(type)}`);
++            throw fail(`${at}.type должен быть «выбор», «балл», или «бул», получил ${JSON.stringify(type)}`);
+         }
+     }
+@@ -191,5 +191,5 @@
+     const fail = (problem) => new Error(`models.generateImages() ${problem}. Expected context: { input: [{ type: "text", text: <prompt> }, ...optional { type: "image", data: <base64>, mimeType } references] }. See "Generate images" in ${CODEMODE_DOCS_PATH}.`);
+     if (typeof context !== "object" || context === null || Array.isArray(context)) {
+-        throw fail(`expects a context object as its second argument, got ${describeValue(context)}`);
++        throw fail(`ожидает контекстный объект в качестве своего второго аргумента, полученного ${describeValue(context)}`);
+     }
+     const { input } = context;
+@@ -202,5 +202,5 @@
+         if (block?.type === "image" && typeof block.data === "string" && typeof block.mimeType === "string")
+             return;
+-        throw fail(`context.input[${index}] must be a text or image block, got ${describeValue(block)}`);
++        throw fail(`context.input[${index}] должен быть текстовый или графический блок, ${describeValue(block)}`);
+     });
+     return context;
+@@ -213,10 +213,10 @@
+     const fail = (problem) => new Error(`models.generateImages() ${problem}. Expected options: { aspectRatio?, size? }. See "Generate images" in ${CODEMODE_DOCS_PATH}.`);
+     if (typeof options !== "object" || Array.isArray(options)) {
+-        throw fail(`expects an options object as its third argument, got ${describeValue(options)}`);
++        throw fail(`ожидает опционного объекта в качестве своего третьего аргумента, получившего ${describeValue(options)}`);
+     }
+     const record = options;
+     const unknownKey = Object.keys(record).find((key) => !IMAGES_OPTION_KEYS.has(key));
+     if (unknownKey !== undefined)
+-        throw fail(`does not accept options.${unknownKey}`);
++        throw fail(`не принимает опционов.${unknownKey}`);
+     const checked = {};
+     if (record.aspectRatio !== undefined) {
+@@ -346,6 +346,6 @@
+ function formatCallSummary(calls) {
+     if (calls.length === 0)
+-        return "No tool calls were made.";
+-    return `Tool calls made before the failure (they are not undone): ${calls.map((call) => `${call.name} (${call.status})`).join(", ")}`;
++        return "Никаких звонков с инструментами не было.";
++    return `Звонки с инструментами, сделанные до отказа (они не отменяются): ${calls.map((call) => `${call.name} (${call.status})`).join(", ")}`;
+ }
+ function formatError(result, calls) {
+@@ -354,8 +354,8 @@
+         ? (error.stack ?? `${error.name ?? "Error"}: ${error.message}`)
+         : error.kind === "timeout"
+-            ? `Script timed out: ${error.message}`
++            ? `Сценарий вычислен: ${error.message}`
+             : error.kind === "aborted"
+-                ? `Script aborted: ${error.message}`
+-                : `Script sandbox failed: ${error.message}`;
++                ? `Сценарий абортирован: ${error.message}`
++                : `Сценарий песочницы провалился: ${error.message}`;
+     return `${head}\n\n${formatCallSummary(calls)}`;
+ }
+@@ -388,13 +388,13 @@
+         const extension = IMAGE_EXTENSIONS[mimeType];
+         if (!extension)
+-            throw new Error(`No file extension for image type ${mimeType}`);
++            throw new Error(`Нет расширения файла для типа изображения ${mimeType}`);
+         // A failed write (disk full, unwritable temp dir) must not discard the result of a script whose
+         // tool calls already ran, so it becomes part of the label.
+         try {
+             const path = await writeOutputFile("pi-codemode", extension, bytes);
+-            return `[Image saved to ${path} (${kind})]`;
++            return `[Изображение сохранено в ${path} (${kind})]`;
+         }
+         catch (error) {
+-            return `[Image (${kind}) could not be saved: ${error instanceof Error ? error.message : String(error)}]`;
++            return `[Image (${kind}) не удалось спасти: ${error instanceof Error ? error.message : String(error)}]`;
+         }
+     };
+@@ -427,10 +427,10 @@
+     const head = sliceHead(combined, headChars);
+     const tail = sliceTail(combined, tailChars);
+-    let text = `Warning: truncated output (original token count: ${Math.ceil(combined.length / CHARS_PER_TOKEN)})\nTotal output lines: ${combined.split("\n").length}\n\n${head}…${Math.ceil(removed / CHARS_PER_TOKEN)} tokens truncated…${tail}`;
++    let text = `Предупреждение: усеченный выход (первоначальный подсчет токенов: ${Math.ceil(combined.length / CHARS_PER_TOKEN)})\nОбщие линии выпуска: ${combined.split("\n").length}\n\n${head}…${Math.ceil(removed / CHARS_PER_TOKEN)} Токены усеченные${tail}`;
+     const spilled = await spillOutput(combined);
+     text +=
+         "path" in spilled
+-            ? `\n\n[Full output: ${spilled.path} (read with offset/limit)]`
+-            : `\n\n[Could not save the full output: ${spilled.error}]`;
++            ? `\n\n[Полный вывод: ${spilled.path} (читать с офсетом/лимитом)`
++            : `\n\n[Не удалось сохранить весь объем выпуска: ${spilled.error}]`;
+     return {
+         items: [{ type: "text", text }, ...items.filter((item) => item.type === "image")],
+@@ -489,5 +489,5 @@
+             // Only tools from ctx.tools are callable, so ctx is set here.
+             if (!ctx)
+-                throw new Error("Tool calls need a session");
++                throw new Error("Инструменты требуют сеанса");
+             record.name = tool.name;
+             const outcome = await ctx.executeTool(tool.name, args, { signal: callSignal });
+@@ -526,12 +526,12 @@
+         const reason = signal?.reason;
+         const error = admission === "aborted"
+-            ? `Script aborted: ${reason instanceof Error ? reason.message : "Execution aborted"}`
++            ? `Сценарий абортирован: ${reason instanceof Error ? reason.message : "Казнь была прервана"}`
+             : deadline <= CODEMODE_WORKER_WAIT_MS
+-                ? `Script timed out: Execution timed out after ${deadline} ms while waiting for a free codemode worker`
+-                : `No codemode worker became free within ${CODEMODE_WORKER_WAIT_MS / 1000} seconds. All ${maxCodemodeWorkers()} workers, shared by every session in this process, are held by other scripts. Retry after they finish.`;
++                ? `Оригинальное название: Execution Timed Out After ${deadline} МС в ожидании бесплатного рабочего кодмода`
++                : `Ни один работник кодемода не был свободен внутри ${CODEMODE_WORKER_WAIT_MS / 1000} seconds. All ${maxCodemodeWorkers()} Рабочие, разделяемые каждой сессией в этом процессе, проходят по другим сценариям.`;
+         return {
+             content: [
+-                { type: "text", text: `Script failed\nWall time ${waited} seconds\nOutput:\n` },
+-                { type: "text", text: `Script error:\n${error}\n\nThe script did not start.` },
++                { type: "text", text: `Сценарий провалился\nВремя стены ${waited} seconds\nВывод:\n` },
++                { type: "text", text: `Ошибка сценария:\n${error}\n\nСценарий не начинался.` },
+             ],
+             details: snapshot(),
+@@ -559,5 +559,5 @@
+             acquireWorker: () => {
+                 if (!reserved)
+-                    throw new Error("The script already settled");
++                    throw new Error("Сценарий уже улажен");
+                 // From here the sandbox releases the slot when the worker actually exits.
+                 reserved = false;
+@@ -597,5 +597,5 @@
+     const items = formatOutput(scriptOutput);
+     if (!result.ok)
+-        items.push({ type: "text", text: `Script error:\n${formatError(result, calls)}` });
++        items.push({ type: "text", text: `Ошибка сценария:\n${formatError(result, calls)}` });
+     if (generatedImages > 0 && !items.some((item) => item.type === "image")) {
+         items.push({
+@@ -609,5 +609,5 @@
+     const output = joinAdjacentText(await saveImages(truncated.items));
+     const wallTime = ((performance.now() - startedAt) / 1000).toFixed(1);
+-    const header = `${result.ok ? "Script completed" : "Script failed"}\nWall time ${wallTime} seconds\nOutput:\n`;
++    const header = `${result.ok ? "Сценарий завершен" : "Сценарий провалился"}\nВремя стены ${wallTime} seconds\nВывод:\n`;
+     const details = snapshot();
+     if (truncated.fullOutputPath)
+@@ -645,15 +645,15 @@
+         const outcome = outcomes.get(entry);
+         const why = outcome === undefined
+-            ? `${namespace} is still connecting after a minute`
++            ? `${namespace} Он подключается через минуту`
+             : !outcome.ok
+-                ? `${namespace} failed to connect: ${outcome.reason}`
++                ? `${namespace} Не удалось соединить: ${outcome.reason}`
+                 : undefined;
+         if (why !== undefined)
+-            return `Tool "${name}" is not available: ${why}`;
++            return `Tool "${name}"не имеется: ${why}`;
+         const tools = toolsUnder(namespace).map((tool) => tool.name);
+         if (tools.length === 0)
+-            return `Tool "${name}" is not available: ${namespace} has no tools`;
++            return `Tool "${name}"не имеется: ${namespace} У нас нет инструментов`;
+         const listed = tools.slice(0, MISSING_TOOL_LIST).join(", ") + (tools.length > MISSING_TOOL_LIST ? ", ..." : "");
+-        return `Tool "${name}" is not available: ${namespace} has no such tool. Its tools: ${listed}`;
++        return `Tool "${name}"не имеется: ${namespace} У него нет такого инструмента ${listed}`;
+     };
+     return {
+@@ -752,5 +752,5 @@
+      */
+     const runModelCall = async (name, type, [model, context], checkContext, run) => {
+-        const listHint = `List the ${type} models you can use with models.getAvailableOfType("${type}").`;
++        const listHint = `Перечислить ${type} models you can use with models.getAvailableOfType("${type}").`;
+         const given = model;
+         if (typeof given?.provider !== "string" || typeof given.id !== "string") {
+@@ -759,5 +759,5 @@
+                 ? " models.getModelOfType() returns undefined for an unknown provider or id."
+                 : "";
+-            throw new Error(`${name}() expects ${withArticle(type)} model as its first argument, got ${describeValue(model)}.${undefinedHint} ${listHint}`);
++            throw new Error(`${name}() expects ${withArticle(type)} В качестве первого аргумента он получил ${describeValue(model)}.${undefinedHint} ${listHint}`);
+         }
+         const provider = given.provider;
+@@ -769,5 +769,5 @@
+             throw new Error(actualType
+                 ? `"${ref}" is ${withArticle(actualType)} model, not ${withArticle(type)} model. ${listHint}`
+-                : `Unknown ${type} model "${ref}". ${listHint}`);
++                : `Неизвестно ${type} model "${ref}". ${listHint}`);
+         }
+         const checked = checkContext(context);
+--- a/extensions/codemode/renderer.js
++++ b/extensions/codemode/renderer.js
+@@ -18,5 +18,5 @@
+ const SCRIPT_HEADER = /^Script (completed|failed)\nWall time [\d.]+ seconds\nOutput:\n$/;
+ function expandHint(theme, hidden, noun) {
+-    return `${theme.fg("muted", `... (${hidden} more ${noun},`)} ${keyHint("app.tools.expand", "to expand")}${theme.fg("muted", ")")}`;
++    return `${theme.fg("muted", `... (${hidden} more ${noun},`)} ${keyHint("app.tools.expand", "расширять")}${theme.fg("muted", ")")}`;
+ }
+ function formatDuration(ms) {
+@@ -66,5 +66,5 @@
+         component.clear();
+         if (code === null) {
+-            component.addChild(new Text(`${title} ${theme.fg("error", "[invalid arg]")}`, 0, 0));
++            component.addChild(new Text(`${title} ${theme.fg("error", "[недействительный АРГ]")}`, 0, 0));
+             return component;
+         }
+@@ -96,5 +96,5 @@
+             const lines = shown.map((call) => formatCall(call, theme, options.expanded));
+             if (shown.length < calls.length) {
+-                lines.unshift(`${theme.fg("muted", `... (${calls.length - shown.length} earlier calls,`)} ${keyHint("app.tools.expand", "to expand")}${theme.fg("muted", ")")}`);
++                lines.unshift(`${theme.fg("muted", `... (${calls.length - shown.length} Ранние звонки,`)} ${keyHint("app.tools.expand", "расширять")}${theme.fg("muted", ")")}`);
+             }
+             // Collapsed rows hide earlier calls, so the total covers every call.
+@@ -102,5 +102,5 @@
+             if (priced.length > 1) {
+                 const total = priced.reduce((sum, call) => sum + (call.cost ?? 0), 0);
+-                lines.push(theme.fg("muted", `Model calls: ${formatCost(total)}`));
++                lines.push(theme.fg("muted", `Модели звонят: ${formatCost(total)}`));
+             }
+             component.addChild(new Spacer(1));
+@@ -135,5 +135,5 @@
+                 const fullOutputPath = result.details?.fullOutputPath;
+                 if (fullOutputPath)
+-                    component.addChild(new Text(theme.fg("muted", `Full output: ${fullOutputPath}`), 0, 0));
++                    component.addChild(new Text(theme.fg("muted", `Полный выход: ${fullOutputPath}`), 0, 0));
+             }
+         }
+--- a/extensions/codemode/tool.js
++++ b/extensions/codemode/tool.js
+@@ -38,9 +38,9 @@
+ export const codemodeSchema = Type.Object({
+     code: Type.String({
+-        description: "Raw JavaScript source.",
++        description: "Источник JavaScript Raw.",
+     }),
+ });
+ export const codemodeToolSystemPromptContribution = {
+-    snippet: "Run JavaScript that calls other tools",
++    snippet: "Запустите JavaScript, который вызывает другие инструменты",
+     guidelines: [
+         "Use codemode to batch independent tool calls (Promise.allSettled), chain them, or filter large output, instead of many separate calls.",
+@@ -51,5 +51,5 @@
+ /** The fixed part of the description; the details live in {@link CODEMODE_DOCS_PATH}. */
+ function describeScripts(models) {
+-    const reference = `When a script does not work as described: ${CODEMODE_DOCS_PATH}.`;
++    const reference = `Если сценарий не работает так, как описано: ${CODEMODE_DOCS_PATH}.`;
+     return models
+         ? `${CODEMODE_DESCRIPTION}\n\`models\`: classifiers and image generation, described in the same file. ${reference}`
+@@ -145,5 +145,5 @@
+     if (!loadout.callable.some((tool) => tool.name === name))
+         return undefined;
+-    return `Tool ${name} is not available as a direct tool call: call it from a ${CODEMODE_TOOL_NAME} script, as \`await tools.${toCodemodeIdentifier(name)}(args)\``;
++    return `Tool ${name} недоступен в качестве прямого вызова инструмента: вызовите его из ${CODEMODE_TOOL_NAME} script, as \`await tools.${toCodemodeIdentifier(name)}(args)\``;
+ }
+ export function createCodemodeToolDefinition(options = {}) {
+--- a/extensions/index.js
++++ b/extensions/index.js
+@@ -3,5 +3,7 @@
+ import mcpExtension from "./mcp/index.js";
+ import toolSearchExtension from "./tool-search/index.js";
++import hyxemHub from "./hyxem-hub.js";
+ export const builtInExtensions = [
++    { name:"hyxem", factory:hyxemHub, builtin:true },
+     { name: "llama.cpp", factory: llamaExtension, builtin: true },
+     // Replaceable: an extension that registers `codemode`, `tool_search`, or `/mcp` (such as a third-party
+--- a/extensions/llama/client.js
++++ b/extensions/llama/client.js
+@@ -29,10 +29,10 @@
+     return new Promise((resolve, reject) => {
+         if (signal?.aborted) {
+-            reject(signal.reason ?? new Error("Cancelled"));
++            reject(signal.reason ?? new Error("Отменено"));
+             return;
+         }
+         const abort = () => {
+             clearTimeout(timeout);
+-            reject(signal?.reason ?? new Error("Cancelled"));
++            reject(signal?.reason ?? new Error("Отменено"));
+         };
+         const timeout = setTimeout(() => {
+@@ -62,5 +62,5 @@
+     }
+     return {
+-        message: stage ? `Loading ${stage.replaceAll("_", " ")}` : "Loading model",
++        message: stage ? `Загрузка ${stage.replaceAll("_", " ")}` : "Модель загрузки",
+         ratio,
+     };
+@@ -85,5 +85,5 @@
+         return undefined;
+     return {
+-        message: "Downloading model",
++        message: "Скачать модель",
+         ratio: done / total,
+         detail: `${formatBytes(done)} / ${formatBytes(total)}`,
+@@ -105,5 +105,5 @@
+     const url = new URL(value.trim());
+     if (url.protocol !== "http:" && url.protocol !== "https:") {
+-        throw new Error("Server URL must use http or https");
++        throw new Error("URL сервера должен использовать http или https");
+     }
+     url.hash = "";
+@@ -251,5 +251,5 @@
+                 eventLoaded = true;
+             if (data?.status === "unloaded")
+-                eventError = "Model failed to load";
++                eventError = "Модель не смогла загрузиться";
+             const progress = parseLoadProgress(event.data);
+             if (progress)
+@@ -258,8 +258,8 @@
+         try {
+             await this.load(model, signal);
+-            onProgress({ message: "Loading model" });
++            onProgress({ message: "Модель загрузки" });
+             while (true) {
+                 if (signal?.aborted)
+-                    throw signal.reason ?? new Error("Cancelled");
++                    throw signal.reason ?? new Error("Отменено");
+                 const entry = (await this.list({ signal })).find((candidate) => candidate.id === model);
+                 if (entry?.status.value === "loaded")
+@@ -269,6 +269,6 @@
+                 if (entry?.status.failed || eventError) {
+                     throw new Error(entry?.status.exit_code === undefined
+-                        ? (eventError ?? "Model failed to load")
+-                        : `Model exited with code ${entry.status.exit_code}`);
++                        ? (eventError ?? "Модель не смогла загрузиться")
++                        : `Модель, устраненная с помощью кода ${entry.status.exit_code}`);
+                 }
+                 await sleep(250, signal);
+@@ -293,5 +293,5 @@
+                 finished = true;
+             if (event.event === "download_failed")
+-                failure = errorMessage(event.data, "Download failed");
++                failure = errorMessage(event.data, "Скачать Неудачный");
+             if (event.event === "download_progress") {
+                 sawDownloading = true;
+@@ -303,8 +303,8 @@
+         try {
+             await this.download(model, signal);
+-            onProgress({ message: "Downloading model" });
++            onProgress({ message: "Скачать модель" });
+             while (true) {
+                 if (signal?.aborted)
+-                    throw signal.reason ?? new Error("Cancelled");
++                    throw signal.reason ?? new Error("Отменено");
+                 if (failure)
+                     throw new Error(failure);
+--- a/extensions/llama/huggingface.js
++++ b/extensions/llama/huggingface.js
+@@ -68,5 +68,5 @@
+             if (response.status === 429) {
+                 const delay = Number(response.headers.get("retry-after")) || parseRateLimitDelay(response.headers.get("ratelimit"));
+-                throw new Error(delay ? `Hugging Face rate limit reached; retry in ${delay}s` : "Hugging Face rate limit reached");
++                throw new Error(delay ? `Ограничение скорости объятий лица достигнуто; повторите ${delay}s` : "Ограничение скорости объятий Face достигло");
+             }
+             throw new Error(payloadError(payload, fallback));
+@@ -84,5 +84,5 @@
+         const payload = await this.request(`/api/models?${params}`, signal);
+         if (!Array.isArray(payload))
+-            throw new Error("Hugging Face returned invalid search results");
++            throw new Error("Hugging Face вернул неверные результаты поиска");
+         return payload.flatMap((value) => {
+             if (typeof value !== "object" || value === null || typeof value.id !== "string")
+@@ -96,5 +96,5 @@
+         const payload = await this.request(`/api/models/${encodedId}?blobs=true`, signal);
+         if (typeof payload !== "object" || payload === null) {
+-            throw new Error("Hugging Face returned invalid model details");
++            throw new Error("Hugging Face вернул недействительные детали модели");
+         }
+         const model = payload;
+--- a/extensions/llama/index.js
++++ b/extensions/llama/index.js
+@@ -12,5 +12,5 @@
+ function connectionErrorMessage(error) {
+     if (isConnectionError(error))
+-        return "Could not connect to the server.";
++        return "Не удалось подключиться к серверу.";
+     return error instanceof Error ? error.message : String(error);
+ }
+@@ -45,5 +45,5 @@
+         });
+         if (result.aborted)
+-            throw new Error("Model catalog refresh timed out.");
++            throw new Error("Обновление каталога моделей отложено.");
+         const refreshError = result.errors.get(LLAMA_PROVIDER_ID);
+         if (refreshError)
+@@ -56,7 +56,7 @@
+         if (loaded.length > 0) {
+             const choice = await ui.select(`${loaded.length} model${loaded.length === 1 ? " is" : "s are"} loaded`, [
+-                "Unload all and load",
+-                "Keep loaded and load",
+-                "Cancel",
++                "Разгружать все и загружать",
++                "Держите заряженный и заряженный",
++                "отменять",
+             ]);
+             if (!choice || choice === "Cancel")
+@@ -65,5 +65,5 @@
+         }
+         const restoreLoaded = async () => {
+-            ctx.ui.notify("Restoring previously loaded models");
++            ctx.ui.notify("Восстановление ранее загруженных моделей");
+             for (const model of loaded)
+                 await client.loadAndWait(model.id, () => { });
+@@ -76,8 +76,8 @@
+         try {
+             const result = await runWithProgress(ui, {
+-                title: "Loading model",
++                title: "Модель загрузки",
+                 model: target.id,
+-                initialMessage: "Starting…",
+-                cancelTitle: "Stop loading?",
++                initialMessage: "Начать",
++                cancelTitle: "Перестань загружать?",
+                 cancelMessage: target.id,
+                 run: (signal, update) => client.loadAndWait(target.id, update, signal),
+@@ -91,5 +91,5 @@
+             const refreshed = await syncCatalog(ctx, client);
+             const loadedModel = refreshed.find((model) => model.id === target.id);
+-            ctx.ui.notify(loadedModel?.status.value === "loaded" ? `Loaded ${target.id}` : `Load started for ${target.id}`);
++            ctx.ui.notify(loadedModel?.status.value === "loaded" ? `загруженный ${target.id}` : `Начало загрузки для ${target.id}`);
+         }
+         catch (error) {
+@@ -106,9 +106,9 @@
+     };
+     const unloadModel = async (ctx, ui, client, model) => {
+-        if (!(await ui.confirm("Unload model?", model.id)))
++        if (!(await ui.confirm("Модель разгрузки?", model.id)))
+             return;
+         await client.unloadAndWait(model.id);
+         await syncCatalog(ctx, client);
+-        ctx.ui.notify(`Unloaded ${model.id}`);
++        ctx.ui.notify(`Незагруженный ${model.id}`);
+     };
+     const downloadModel = async (ctx, ui, client) => {
+@@ -118,9 +118,9 @@
+             return;
+         const parsed = parseHuggingFaceModel(selected);
+-        ui.showStatus("Loading model details", parsed.repository);
++        ui.showStatus("Подробности модели загрузки", parsed.repository);
+         const details = await huggingFace.details(parsed.repository);
+         if (details.gated) {
+-            const approval = details.gated === "manual" ? "Manual approval is required" : "Accept the access terms";
+-            const choice = await ui.select(`Hugging Face access required\n${details.id}\n\n${approval} at:\nhttps://huggingface.co/${details.id}\n\nThe llama.cpp server needs HF_TOKEN with access.`, ["Continue", "Back"]);
++            const approval = details.gated === "manual" ? "Необходимо получить официальное утверждение вручную" : "Принять условия доступа";
++            const choice = await ui.select(`Hugging Face access required\n${details.id}\n\n${approval} at:\nhttps://huggingface.co/${details.id}\n\nThe llama.cpp server needs HF_TOKEN with access.`, ["Продолжать", "Назад"]);
+             if (choice !== "Continue")
+                 return;
+@@ -137,5 +137,5 @@
+                 return detail ? `${entry.name} · ${detail}` : entry.name;
+             });
+-            const choice = await ui.select(`Select quantization\n${details.id}`, options);
++            const choice = await ui.select(`Выберите квантование\n${details.id}`, options);
+             if (!choice)
+                 return;
+@@ -146,8 +146,8 @@
+         const model = quantization ? `${details.id}:${quantization}` : details.id;
+         const result = await runWithProgress(ui, {
+-            title: "Downloading model",
++            title: "Скачать модель",
+             model,
+-            initialMessage: "Starting…",
+-            cancelTitle: "Stop download?",
++            initialMessage: "Начать",
++            cancelTitle: "Прекратить скачивать?",
+             cancelMessage: model,
+             run: (signal, update) => client.downloadAndWait(model, update, signal),
+@@ -157,5 +157,5 @@
+             return;
+         await syncCatalog(ctx, client, result.value);
+-        ctx.ui.notify(`Downloaded ${model}`);
++        ctx.ui.notify(`Загруженный ${model}`);
+     };
+     pi.registerCommand("llama", {
+@@ -163,5 +163,5 @@
+         handler: async (_args, ctx) => {
+             if (ctx.mode !== "tui") {
+-                ctx.ui.notify("/llama is available in interactive mode", "warning");
++                ctx.ui.notify("/llama доступен в интерактивном режиме", "warning");
+                 return;
+             }
+--- a/extensions/llama/model-kind.js
++++ b/extensions/llama/model-kind.js
+@@ -65,9 +65,9 @@
+             return "models-dir";
+         case "cache":
+-            return "hf cache";
++            return "hf кэш";
+         case "preset-repo":
+-            return `hf cache · same repo as ${kind.preset}`;
++            return `hf кэш; тот же РЕПО, что и ${kind.preset}`;
+         case "preset-draft":
+-            return `hf cache · draft for ${kind.preset}`;
++            return `hf кэш; проект для ${kind.preset}`;
+         case "unknown":
+             return undefined;
+--- a/extensions/llama/provider.js
++++ b/extensions/llama/provider.js
+@@ -225,5 +225,5 @@
+                     const serverUrl = await resolveServerUrl(ctx, credential);
+                     return serverUrl
+-                        ? { type: "api_key", source: credential ? "stored credential" : "LLAMA_BASE_URL" }
++                        ? { type: "api_key", source: credential ? "Хранение учетных данных" : "LLAMA_BASE_URL" }
+                         : undefined;
+                 },
+@@ -236,5 +236,5 @@
+                         auth: { apiKey, baseUrl: llamaInferenceUrl(serverUrl) },
+                         env: { ...credential?.env, LLAMA_BASE_URL: serverUrl },
+-                        source: credential ? "stored credential" : "LLAMA_BASE_URL",
++                        source: credential ? "Хранение учетных данных" : "LLAMA_BASE_URL",
+                     };
+                 },
+--- a/extensions/llama/ui.js
++++ b/extensions/llama/ui.js
+@@ -79,5 +79,5 @@
+     selectionTouched = false;
+     query = "";
+-    status = "Type at least 2 characters";
++    status = "Набрать не менее 2 символов";
+     debounce;
+     request;
+@@ -92,5 +92,5 @@
+         this.cache = cache;
+         this.onSelectModel = onSelectModel;
+-        this.addChild(new Text(theme.fg("dim", "Model name or owner/repository[:quant]"), 1, 0));
++        this.addChild(new Text(theme.fg("dim", "Имя модели или владелец / репозиторий [:quant]"), 1, 0));
+         this.addChild(this.input);
+         this.addChild(new Spacer(1));
+@@ -151,5 +151,5 @@
+         this.request = undefined;
+         if (this.query.length < 2) {
+-            this.status = "Type at least 2 characters";
++            this.status = "Набрать не менее 2 символов";
+             this.filterResults();
+             return;
+@@ -158,9 +158,9 @@
+         if (cached) {
+             this.results = cached;
+-            this.status = cached.length === 0 ? "No GGUF models found" : "";
++            this.status = cached.length === 0 ? "Не найдено ни одной модели GGUF" : "";
+             this.filterResults();
+             return;
+         }
+-        this.status = "Searching Hugging Face…";
++        this.status = "Обнимающее лицо";
+         this.filterResults();
+         this.debounce = setTimeout(() => void this.runSearch(this.query), 500);
+@@ -178,5 +178,5 @@
+             this.results = results;
+             this.selectedIndex = 0;
+-            this.status = results.length === 0 ? "No GGUF models found" : "";
++            this.status = results.length === 0 ? "Не найдено ни одной модели GGUF" : "";
+             this.filterResults(selectedId);
+         }
+@@ -265,5 +265,5 @@
+         this.theme = theme;
+         this.keybindings = keybindings;
+-        this.content = frame(theme, "llama.cpp models", [new Text(theme.fg("muted", "Loading…"), 1, 1)]);
++        this.content = frame(theme, "llama.cpp models", [new Text(theme.fg("muted", "Загрузка"), 1, 1)]);
+     }
+     get focused() {
+@@ -300,5 +300,5 @@
+                 description: modelDescription(entry),
+             })),
+-            { value: DOWNLOAD_VALUE, label: "Download model…", description: "Hugging Face owner/repository[:quant]" },
++            { value: DOWNLOAD_VALUE, label: "Скачать модель", description: "Hugging Face owner/repository[:quant]" },
+         ];
+         return new Promise((resolve) => {
+@@ -317,5 +317,5 @@
+             };
+             list.onCancel = () => resolve({ type: "close" });
+-            this.setContent(frame(this.theme, "llama.cpp models", [new Text(this.theme.fg("dim", serverUrl), 1, 0), new Spacer(1), list], `${keyHint("tui.select.confirm", "load/unload/download")} • ${keyHint("tui.select.cancel", "close")}`), list);
++            this.setContent(frame(this.theme, "llama.cpp models", [new Text(this.theme.fg("dim", serverUrl), 1, 0), new Spacer(1), list], `${keyHint("tui.select.confirm", "load/unload/download")} • ${keyHint("tui.select.cancel", "закрыть")}`), list);
+         });
+     }
+@@ -325,5 +325,5 @@
+             list.onSelect = (item) => resolve(item.value);
+             list.onCancel = () => resolve(undefined);
+-            this.setContent(frame(this.theme, title, [new Spacer(1), list], `${keyHint("tui.select.confirm", "select")} • ${keyHint("tui.select.cancel", "cancel")}`), list);
++            this.setContent(frame(this.theme, title, [new Spacer(1), list], `${keyHint("tui.select.confirm", "выбрать")} • ${keyHint("tui.select.cancel", "отмена")}`), list);
+         });
+     }
+@@ -332,5 +332,5 @@
+     }
+     async connectionError(serverUrl, message) {
+-        const choice = await this.select(`llama.cpp unavailable\n${serverUrl}\n\n${message}`, ["Retry", "Close"]);
++        const choice = await this.select(`llama.cpp unavailable\n${serverUrl}\n\n${message}`, ["повторный", "Закрыть"]);
+         return choice === "Retry" ? "retry" : "close";
+     }
+@@ -338,5 +338,5 @@
+         return new Promise((resolve) => {
+             const component = new HuggingFaceSearch(this.tui, this.theme, this.keybindings, search, this.searchCache, resolve);
+-            this.setContent(frame(this.theme, "Download model", [new Spacer(1), component], `${keyHint("tui.select.confirm", "select")} • ${keyHint("tui.select.cancel", "back")}`), component, component);
++            this.setContent(frame(this.theme, "Скачать модель", [new Spacer(1), component], `${keyHint("tui.select.confirm", "выбрать")} • ${keyHint("tui.select.cancel", "назад")}`), component, component);
+         });
+     }
+@@ -430,5 +430,5 @@
+         }
+         finally {
+-            controller.abort(new Error("Cancelled"));
++            controller.abort(new Error("Отменено"));
+         }
+         await settled;
+--- a/extensions/mcp/cli.js
++++ b/extensions/mcp/cli.js
+@@ -16,5 +16,5 @@
+ import { addMcpServerConfig, getMcpToolExposure, loadMcpConfig, removeMcpServerConfig, } from "./config.js";
+ import { createDefaultTransport, McpOAuthCredentialStore, McpServerConnection, McpServerLog, McpSignInCancelledError, signInMcpServer, } from "./runtime.js";
+-const HELP = `${chalk.bold("Usage:")}
++const HELP = `${chalk.bold("Использование:")}
+   ${APP_NAME} mcp add <server> [options] -- <command> [args...]
+   ${APP_NAME} mcp add <server> [options] --url <url>
+@@ -24,18 +24,18 @@
+   ${APP_NAME} mcp logout <server> [-l]
+ 
+-Configure and check MCP servers and sign in to OAuth servers without starting a session.
++Настройка и проверка MCP-серверов и вход на OAuth-серверы без запуска сеанса.
+ Reads ~/${CONFIG_DIR_NAME}/agent/mcp.json and, in trusted projects, ${CONFIG_DIR_NAME}/mcp.json.
+ 
+-Commands:
++Командование:
+   add <server>            Add or replace a server in mcp.json
+   remove <server>         Remove a server from mcp.json
+-  list                    Show state, tools, and errors (exits 1 on failure)
++  Показать состояние, инструменты и ошибки (выходы 1 по сбою)
+   login <server>          Sign in through the browser
+   logout <server>         Delete the stored OAuth credentials
+ 
+-Options for add, remove, login, and logout:
++Варианты добавления, удаления, входа и выхода из системы:
+   -l, --local             Use ${CONFIG_DIR_NAME}/mcp.json in the current project instead of the global file
+ 
+-Options for add:
++Варианты добавления:
+   --url <url>             Streamable HTTP server URL (instead of a command)
+   --env <KEY=VALUE>       Environment variable for a stdio server (repeatable)
+@@ -48,13 +48,13 @@
+                           OAuth client secret (may be \${NAME} or !command)
+   --oauth-callback-port <port>
+-                          Fixed OAuth callback port
++                          Порт обратного вызова OAuth
+   --oauth-client-name <name>
+-                          Client name sent when registering with the OAuth server
++                          Имя клиента, отправленное при регистрации на сервере OAuth
+   --oauth-client-registration <mode>
+-                          auto (default), cimd, or dcr
++                          Auto (по умолчанию), CIMD, или DCR
+   --exposure <mode>       codemode (default), deferred, direct, or hidden
+   --description <text>    What the server offers, shown in the system prompt
+ 
+-Other options:
++Другие варианты:
+   --json                  Print the list as JSON
+   --timeout <seconds>     Time limit for the whole sign-in (default: 300)`;
+@@ -129,5 +129,5 @@
+         const kind = known[name];
+         if (!kind) {
+-            error(`Unknown option ${typed}.\n${HELP_HINT}`);
++            error(`Неизвестный вариант ${typed}.\n${HELP_HINT}`);
+             return undefined;
+         }
+@@ -138,5 +138,5 @@
+         const value = args[++index];
+         if (value === undefined) {
+-            error(`${arg} needs a value.`);
++            error(`${arg} Нужна ценность.`);
+             return undefined;
+         }
+@@ -166,5 +166,5 @@
+     const loaded = loadMcpConfig({ agentDir: options.agentDir, cwd: options.cwd, projectTrusted });
+     const untrustedNote = !projectTrusted && existsSync(projectConfig)
+-        ? `${projectConfig} is ignored because the project is not trusted. Start ${APP_NAME} in the project to trust it.`
++        ? `${projectConfig} Игнорируется, потому что проекту не доверяют ${APP_NAME} В проекте доверять ему.`
+         : undefined;
+     const credentials = options.credentials ?? new McpOAuthCredentialStore();
+@@ -176,5 +176,5 @@
+                 return 1;
+             if (parsed.positional.length > 0) {
+-                error(`Usage: ${APP_NAME} mcp list [--json]\n${HELP_HINT}`);
++                error(`Использование: ${APP_NAME} mcp list [--json]\n${HELP_HINT}`);
+                 return 1;
+             }
+@@ -188,5 +188,5 @@
+             const [name, ...extra] = parsed.positional;
+             if (!name || extra.length > 0) {
+-                error(`Usage: ${APP_NAME} mcp ${command} <server> [-l]\n${HELP_HINT}`);
++                error(`Использование: ${APP_NAME} mcp ${command} <server> [-l]\n${HELP_HINT}`);
+                 return 1;
+             }
+@@ -195,14 +195,14 @@
+                 const names = loaded.servers.map((server) => server.name);
+                 const suggestion = names.find((candidate) => editDistance(candidate, name) <= 2);
+-                error(`No MCP server named "${name}".${suggestion ? ` Did you mean "${suggestion}"?` : ""}${untrustedNote ? ` ${untrustedNote}` : ""} Configured: ${names.join(", ") || "none"}.`);
++                error(`Сервер MCP не называется${name}".${suggestion ? ` Ты имел в виду "${suggestion}"?` : ""}${untrustedNote ? ` ${untrustedNote}` : ""} Настроено: ${names.join(", ") || "none"}.`);
+                 return 1;
+             }
+             if (parsed.values.has("local") && entry.scope !== "project") {
+-                error(`MCP server "${name}" is defined in ${entry.source}, not in the project; omit --local.`);
++                error(`Сервер MCP${name}"определяется в ${entry.source}, not in the project; omit --local.`);
+                 return 1;
+             }
+             const authProvider = getAuthProvider(entry);
+             if (authProvider) {
+-                error(`MCP server "${name}" uses the credentials of provider "${authProvider}". Run "${APP_NAME} auth ${command} ${authProvider}".`);
++                error(`Сервер MCP${name}"использует полномочия поставщика"${authProvider}". Run "${APP_NAME} auth ${command} ${authProvider}".`);
+                 return 1;
+             }
+@@ -210,10 +210,10 @@
+             const url = connection.oauthUrl;
+             if (!url) {
+-                error(`MCP server "${name}" does not use OAuth. Only HTTP servers without an Authorization header do.`);
++                error(`Сервер MCP${name}"не использует OAuth. Только HTTP-серверы без заголовка авторизации.`);
+                 return 1;
+             }
+             if (command === "logout") {
+                 const removed = credentials.remove(name, url);
+-                log(removed ? `Signed out of MCP server "${name}".` : `No stored credentials for MCP server "${name}".`);
++                log(removed ? `Выписано с MCP-сервера"${name}".` : `Никаких сохраненных учетных данных для MCP-сервера"${name}".`);
+                 return 0;
+             }
+@@ -231,5 +231,5 @@
+         }
+         default:
+-            error(`Unknown mcp command "${command}".\n${HELP_HINT}`);
++            error(`Неизвестная команда mcp"${command}".\n${HELP_HINT}`);
+             return 1;
+     }
+@@ -263,5 +263,5 @@
+ }
+ function add(args, projectConfig, options, log, error) {
+-    const usage = `Usage: ${APP_NAME} mcp add <server> [options] (--url <url> | -- <command> [args...])\n${HELP_HINT}`;
++    const usage = `Использование: ${APP_NAME} mcp add <server> [options] (--url <url> | -- <command> [args...])\n${HELP_HINT}`;
+     const parsed = parseOptions(args, {
+         local: "flag",
+@@ -305,5 +305,5 @@
+     const misplaced = (url === undefined ? httpOnly : stdioOnly).find((option) => values.has(option) || lists.has(option));
+     if (misplaced) {
+-        error(`--${misplaced} only applies to ${url === undefined ? "HTTP servers (--url)" : "stdio servers"}.`);
++        error(`--${misplaced} применяется только к ${url === undefined ? "HTTP servers (--url)" : "серверы dio"}.`);
+         return 1;
+     }
+@@ -362,15 +362,15 @@
+     }
+     catch (addError) {
+-        error(`Could not update ${path}: ${errorMessage(addError)}`);
+-        return 1;
+-    }
+-    log(`${replaced ? "Replaced" : "Added"} ${scope} MCP server "${name}" in ${path}.`);
++        error(`Не может быть обновлен ${path}: ${errorMessage(addError)}`);
++        return 1;
++    }
++    log(`${replaced ? "Замененный" : "Добавлено"} ${scope} Сервер MCP${name}" in ${path}.`);
+     if (project && new ProjectTrustStore(options.agentDir).get(options.cwd) !== true) {
+-        log(`The project is not trusted, so ${path} is ignored until you start ${APP_NAME} in the project and trust it.`);
++        log(`Проекту не доверяют, поэтому ${path} Игнорируется, пока не начнешь ${APP_NAME} В проекте и доверяйте ему.`);
+     }
+     // HTTP servers without an Authorization header may use OAuth.
+     const mayNeedSignIn = "url" in validated &&
+         !Object.keys(validated.headers ?? {}).some((header) => header.toLowerCase() === "authorization");
+-    log(`Check it with: ${APP_NAME} mcp list${mayNeedSignIn ? `. If it requires sign-in: ${APP_NAME} mcp login ${name}` : ""}`);
++    log(`Проверьте это с: ${APP_NAME} Список mcp${mayNeedSignIn ? `Если требуется регистрация: ${APP_NAME} логин mcp ${name}` : ""}`);
+     return 0;
+ }
+@@ -381,5 +381,5 @@
+     const [name, ...extra] = parsed.positional;
+     if (!name || extra.length > 0) {
+-        error(`Usage: ${APP_NAME} mcp remove <server> [-l]\n${HELP_HINT}`);
++        error(`Использование: ${APP_NAME} mcp remove <server> [-l]\n${HELP_HINT}`);
+         return 1;
+     }
+@@ -393,13 +393,13 @@
+     }
+     catch (removeError) {
+-        error(`Could not update ${path}: ${errorMessage(removeError)}`);
++        error(`Не может быть обновлен ${path}: ${errorMessage(removeError)}`);
+         return 1;
+     }
+     if (removed) {
+-        log(`Removed ${scope} MCP server "${name}" from ${path}.`);
++        log(`Удаленный ${scope} Сервер MCP${name}" from ${path}.`);
+         return 0;
+     }
+     const other = loadMcpConfig({ agentDir: options.agentDir, cwd: options.cwd, projectTrusted: true }).servers.find((server) => server.name === name && server.scope !== scope);
+-    error(`No ${scope} MCP server named "${name}" in ${path}.${other ? ` It is defined in ${other.source}${other.scope === "project" ? "; use --local" : "; omit --local"}.` : ""}`);
++    error(`No ${scope} Сервер MCP называется${name}" in ${path}.${other ? ` определяется в ${other.source}${other.scope === "project" ? "; use --local" : "; omit --local"}.` : ""}`);
+     return 1;
+ }
+@@ -449,5 +449,5 @@
+     }
+     if (reports.length === 0 && loaded.errors.length === 0) {
+-        log(`No MCP servers configured. Add them to ${join(options.agentDir, "mcp.json")} or .pi/mcp.json.`);
++        log(`Серверы MCP не настроены. Добавьте их в ${join(options.agentDir, "mcp.json")} or .pi/mcp.json.`);
+     }
+     for (const report of reports) {
+@@ -455,14 +455,14 @@
+             ? `connected, ${report.tools.length} tool${report.tools.length === 1 ? "" : "s"}`
+             : report.state === "needs-auth"
+-                ? "needs sign-in"
++                ? "требуется регистрация"
+                 : report.state;
+         log(`${report.name}: ${state} (${report.exposure}, ${report.scope})`);
+         log(`  ${report.transport}`);
+         if (report.override)
+-            log(`  project override: ${report.override}`);
++            log(`  Проект переопределяется: ${report.override}`);
+         if (report.state === "needs-auth") {
+             log(report.authProvider
+-                ? `  sign in with: /login ${report.authProvider} in ${APP_NAME}`
+-                : `  sign in with: ${APP_NAME} mcp login ${report.name}`);
++                ? `  Входите с: /login ${report.authProvider} in ${APP_NAME}`
++                : `  Зарегистрируйтесь с: ${APP_NAME} логин mcp ${report.name}`);
+         }
+         if (report.tools.length > 0) {
+@@ -474,10 +474,10 @@
+         }
+         if (report.resources)
+-            log("  offers resources");
++            log("  Предлагает ресурсы");
+         if (report.error)
+             log(`  ${report.error.split("\n").join("\n  ")}`);
+     }
+     for (const configError of loaded.errors)
+-        log(`config error: ${configError}`);
++        log(`Ошибка конфигурирования: ${configError}`);
+     if (untrustedNote)
+         log(untrustedNote);
+@@ -489,10 +489,10 @@
+     try {
+         await connection.getClient();
+-        log(`Already signed in to MCP server "${name}" (${connection.tools.length} tools).`);
++        log(`Уже зарегистрирован на MCP-сервере"${name}" (${connection.tools.length} tools).`);
+         return 0;
+     }
+     catch {
+         if (connection.state !== "needs-auth") {
+-            error(`MCP server "${name}" failed to connect: ${connection.error ?? "unknown error"}`);
++            error(`Сервер MCP${name}"не удалось соединить: ${connection.error ?? "Неизвестная ошибка"}`);
+             return 1;
+         }
+@@ -508,5 +508,5 @@
+             prompt: {
+                 showAuthorizationUrl: (authorizationUrl) => {
+-                    log(`Sign in to MCP server "${name}" in your browser:\n${authorizationUrl.href}`);
++                    log(`Вход на MCP-сервер"${name}"в вашем браузере:\n${authorizationUrl.href}`);
+                     openUrl(authorizationUrl.href);
+                 },
+@@ -518,6 +518,6 @@
+     catch (signInError) {
+         error(signInError instanceof McpSignInCancelledError
+-            ? `Sign-in to MCP server "${name}" was cancelled or not completed within ${Math.round(timeoutMs / 1000)} seconds.`
+-            : `Sign-in to MCP server "${name}" failed: ${errorMessage(signInError)}`);
++            ? `Вход на MCP-сервер"${name}"отменен или не завершен в пределах ${Math.round(timeoutMs / 1000)} seconds.`
++            : `Вход на MCP-сервер"${name}" failed: ${errorMessage(signInError)}`);
+         return 1;
+     }
+@@ -527,8 +527,8 @@
+     }
+     catch (connectError) {
+-        error(`Signed in, but ${errorMessage(connectError)}`);
+-        return 1;
+-    }
+-    log(`Signed in to MCP server "${name}" (${connection.tools.length} tools).`);
++        error(`Подписано, но ${errorMessage(connectError)}`);
++        return 1;
++    }
++    log(`Подписано на MCP-сервер"${name}" (${connection.tools.length} tools).`);
+     return 0;
+ }
+@@ -544,5 +544,5 @@
+     }
+     try {
+-        return await questionTerminal("If the browser cannot reach this machine, paste the URL it was redirected to: ", {
++        return await questionTerminal("Если браузер не может достичь этой машины, вставьте URL-адрес, который был перенаправлен на: ", {
+             signal,
+             output: process.stderr,
+--- a/extensions/mcp/config.js
++++ b/extensions/mcp/config.js
+@@ -54,5 +54,5 @@
+     }
+     if (!isRecord(parsed) || (parsed.mcpServers !== undefined && !isRecord(parsed.mcpServers))) {
+-        errors.push(`${path}: expected an object with an "mcpServers" object`);
++        errors.push(`${path}Ожидаемый объект с объектом «mcpServers»`);
+         return;
+     }
+@@ -60,5 +60,5 @@
+         state.autoEnableCodemode = parsed.autoEnableCodemode;
+     else if (parsed.autoEnableCodemode !== undefined)
+-        errors.push(`${path}: autoEnableCodemode must be a boolean`);
++        errors.push(`${path}AutoEnableCodemode должен быть булевым`);
+     for (const [name, value] of Object.entries(parsed.mcpServers ?? {})) {
+         if (scope === "project" && isRecord(value) && isMcpServerOverride(value)) {
+@@ -66,8 +66,8 @@
+             const extra = Object.keys(value).filter((key) => !OVERRIDE_KEYS.includes(key));
+             if (!base) {
+-                errors.push(`${path}: server "${name}" needs "command" or "url", or a global server to override`);
++                errors.push(`${path}: server "${name}«нуждается в «команде» или «url», или в глобальном сервере для переопределения»`);
+             }
+             else if (extra.length > 0) {
+-                errors.push(`${path}: server "${name}": an override can only set ${OVERRIDE_KEYS.join(", ")}`);
++                errors.push(`${path}: server "${name}": переопределить можно только ${OVERRIDE_KEYS.join(", ")}`);
+             }
+             else {
+@@ -88,5 +88,5 @@
+         const clash = [...servers.keys()].find((other) => other !== name && mcpNamespace(other) === mcpNamespace(name));
+         if (clash) {
+-            errors.push(`${path}: server "${name}" conflicts with "${clash}"`);
++            errors.push(`${path}: server "${name}"конфликты с"${clash}"`);
+             continue;
+         }
+@@ -128,5 +128,5 @@
+         }
+         if (!isRecord(server))
+-            throw new Error(`${path} does not define MCP server "${name}"`);
++            throw new Error(`${path} не определяет MCP-сервер"${name}"`);
+         const keepDefaults = isMcpServerOverride(server);
+         if (patch.enabled !== undefined) {
+@@ -182,5 +182,5 @@
+     const parsed = text === undefined ? {} : JSON.parse(text);
+     if (!isRecord(parsed) || (parsed.mcpServers !== undefined && !isRecord(parsed.mcpServers))) {
+-        throw new Error(`${path}: expected an object with an "mcpServers" object`);
++        throw new Error(`${path}Ожидаемый объект с объектом «mcpServers»`);
+     }
+     const servers = isRecord(parsed.mcpServers) ? parsed.mcpServers : undefined;
+--- a/extensions/mcp/index.js
++++ b/extensions/mcp/index.js
+@@ -47,7 +47,7 @@
+ ]);
+ const EXPOSURE_DESCRIPTIONS = {
+-    codemode: "called from codemode scripts, which find them with api()",
+-    deferred: "not declared until tool_search loads them, then called directly; no codemode needed",
+-    direct: "declared to the model like built-in tools",
++    codemode: "Скрипты кодового режима, которые находят их с api()",
++    deferred: "не объявлено, пока инструмент_поиск не загрузит их, а затем вызовет напрямую; кодовый режим не нужен",
++    direct: "заявленная модель как встроенные инструменты",
+ };
+ function errorMessage(error) {
+@@ -94,5 +94,5 @@
+ /** The section's first line. It explains only the ways of reaching tools that the listed servers use. */
+ function serversSectionIntro(reaches) {
+-    let intro = "MCP servers whose tools are not declared to you.";
++    let intro = "MCP-серверы, инструменты которых не задекларированы.";
+     if (reaches.has("codemode"))
+         intro += " Call the tools of `codemode` servers from codemode scripts.";
+@@ -120,5 +120,5 @@
+     const intro = serversSectionIntro(new Set(reaches));
+     const heads = listed.map((server, index) => `- ${mcpNamespace(server.entry.name)} (${reaches[index]})`);
+-    const omitted = (count) => count > 0 ? [`- … ${count} more server${count === 1 ? "" : "s"}; find their tools with api()`] : [];
++    const omitted = (count) => count > 0 ? [`- … ${count} Больше серверов${count === 1 ? "" : "s"}Найти инструменты с помощью api()`] : [];
+     // Characters of the intro, the first `kept` server lines without descriptions, and the omission line.
+     const size = (kept) => [intro, ...heads.slice(0, kept), ...omitted(listed.length - kept)].join("\n").length;
+@@ -176,7 +176,7 @@
+     switch (connection.state) {
+         case "needs-auth":
+-            return "needs sign-in";
++            return "требуется регистрация";
+         case "failed":
+-            return withError ? `failed: ${firstLine(connection.error ?? "unknown error")}` : "failed";
++            return withError ? `failed: ${firstLine(connection.error ?? "Неизвестная ошибка")}` : "failed";
+         case "connected": {
+             const { tools, hasResources } = connection;
+@@ -212,5 +212,5 @@
+     return [config.command, ...(config.args ?? [])].join(" ");
+ }
+-const MCP_USAGE = "Usage: /mcp, /mcp login [server], /mcp logout [server], /mcp reconnect [server]";
++const MCP_USAGE = "Использование: /mcp, /mcp login [сервер], /mcp logout [сервер], /mcp reconnect [сервер]";
+ export function createMcpExtension(options = {}) {
+     return (pi) => {
+@@ -278,5 +278,5 @@
+                 const configured = configuredEntries.find((entry) => mcpNamespace(entry.name) === mcpNamespace(name));
+                 if (configured) {
+-                    overriddenNames.push(`"${name}" registered by ${extensionPath} is overridden by "${configured.name}" in ${configured.source}`);
++                    overriddenNames.push(`"${name}"зарегистрированный ${extensionPath} "Преодолевает"${configured.name}" in ${configured.source}`);
+                     continue;
+                 }
+@@ -342,11 +342,11 @@
+                         const current = findServer(server);
+                         if (!current || !isEnabled(current))
+-                            throw new Error(`MCP server "${server}" is disabled.`);
++                            throw new Error(`Сервер MCP${server}"инвалид.`);
+                         const client = current.connection;
+                         if (!client)
+-                            throw new Error(`MCP server "${server}" is still starting.`);
++                            throw new Error(`Сервер MCP${server}"Все еще начинается.`);
+                         if (getMcpToolExposure(current.entry.config, tool.name) === "hidden" ||
+                             (client.state === "connected" && !client.tools.some((offered) => offered.name === tool.name))) {
+-                            throw new Error(`MCP tool "${server}/${tool.name}" is no longer available.`);
++                            throw new Error(`Инструмент МСП${server}/${tool.name}"уже недоступна.`);
+                         }
+                         return client;
+@@ -448,6 +448,6 @@
+                 return;
+             warnedUnreachable = true;
+-            const reason = needsCodemode && hasCodemode && !autoEnableCodemode ? " (autoEnableCodemode is false)" : "";
+-            ctx.ui.notify(`MCP tools are only reachable from the codemode or tool_search tool, but neither is active${reason}; they cannot be called.`, "warning");
++            const reason = needsCodemode && hasCodemode && !autoEnableCodemode ? " (Автоматизированный кодемоде неверен)" : "";
++            ctx.ui.notify(`Инструменты MCP доступны только из кодового режима или инструмента поиска, но ни один из них не является активным${reason}Их нельзя назвать.`, "warning");
+         };
+         /**
+@@ -463,7 +463,7 @@
+                 const connection = server.connection;
+                 if (connection?.state === "failed")
+-                    throw new Error(firstLine(connection.error ?? "unknown error"));
++                    throw new Error(firstLine(connection.error ?? "Неизвестная ошибка"));
+                 if (connection?.state === "needs-auth") {
+-                    throw new Error(`it needs a sign-in (/mcp login ${server.entry.name})`);
++                    throw new Error(`Для этого требуется вход (/mcp login) ${server.entry.name})`);
+                 }
+             });
+@@ -594,10 +594,10 @@
+                 const demoted = (server.connection?.tools ?? []).filter((tool) => isDemoted(server.entry, tool));
+                 if (demoted.length > 0) {
+-                    lines.push(`${server.entry.name}: ${demoted.map((tool) => tool.name).join(", ")} only reachable from codemode (parameter names providers reject)`);
++                    lines.push(`${server.entry.name}: ${demoted.map((tool) => tool.name).join(", ")} Доступно только из кодового режима (параметрические имена провайдеры отвергают)`);
+                 }
+             }
+             if (lines.length === 0)
+                 return;
+-            ctx.ui.notify(`MCP servers need attention:\n${lines.map((line) => `  ${line}`).join("\n")}\nRun /mcp to fix.`, "warning");
++            ctx.ui.notify(`Серверы MCP требуют внимания:\n${lines.map((line) => `  ${line}`).join("\n")}\nЗапуск /mcp для исправления.`, "warning");
+         };
+         /**
+@@ -613,5 +613,5 @@
+                 }
+                 catch (error) {
+-                    return `Could not update ${entry.override ?? entry.source}: ${errorMessage(error)}`;
++                    return `Не может быть обновлен ${entry.override ?? entry.source}: ${errorMessage(error)}`;
+                 }
+             }
+@@ -624,5 +624,5 @@
+             const url = connection?.oauthUrl;
+             if (!connection || !url)
+-                return `MCP server "${server.entry.name}" does not use OAuth.`;
++                return `Сервер MCP${server.entry.name}"не использует ОАут.`;
+             const runtime = await loadMcpRuntime();
+             const signal = cancel ? AbortSignal.any([session.signal, cancel]) : session.signal;
+@@ -639,6 +639,6 @@
+             catch (error) {
+                 if (error instanceof runtime.McpSignInCancelledError)
+-                    return "Sign-in cancelled.";
+-                return `Sign-in failed: ${errorMessage(error)}`;
++                    return "Вход отменен.";
++                return `Вход не состоялся: ${errorMessage(error)}`;
+             }
+             // The challenge that asked for this sign-in (for example for more scope) is answered.
+@@ -650,5 +650,5 @@
+             }
+             catch (error) {
+-                return `Signed in, but ${errorMessage(error)}`;
++                return `Подписано, но ${errorMessage(error)}`;
+             }
+             return undefined;
+@@ -666,5 +666,5 @@
+             const connection = server.connection;
+             if (!connection)
+-                return `MCP server "${server.entry.name}" is disabled.`;
++                return `Сервер MCP${server.entry.name}"инвалид.`;
+             const previous = server.ready;
+             const ready = (async () => {
+@@ -736,5 +736,5 @@
+         ];
+         const serversMenu = () => ({
+-            title: "MCP servers",
++            title: "MCP серверы",
+             error: notices().join("\n") || undefined,
+             items: [...servers]
+@@ -743,7 +743,7 @@
+                 value: server.entry.name,
+                 label: server.entry.name,
+-                description: `${describeState(server)} · ${exposureOf(server.entry)} · ${server.entry.override ? "global, project override" : (server.entry.scope ?? server.entry.source)}`,
++                description: `${describeState(server)} · ${exposureOf(server.entry)} · ${server.entry.override ? "Глобальный, проект переопределяется" : (server.entry.scope ?? server.entry.source)}`,
+             })),
+-            empty: `No MCP servers configured. Add them to ${resolve(getAgentDir(), "mcp.json")} or .pi/mcp.json.`,
++            empty: `Серверы MCP не настроены. Добавьте их в ${resolve(getAgentDir(), "mcp.json")} or .pi/mcp.json.`,
+             confirmLabel: "manage",
+             cancelLabel: "close",
+@@ -755,5 +755,5 @@
+                     title: name,
+                     items: [],
+-                    empty: "This server is no longer configured.",
++                    empty: "Этот сервер больше не настроен.",
+                     confirmLabel: "",
+                     cancelLabel: "back",
+@@ -762,9 +762,9 @@
+             const { entry, connection } = server;
+             const saved = entry.scope === "extension"
+-                ? "for this session"
++                ? "для этой сессии"
+                 : entry.override
+                     ? "saved to the project mcp.json"
+                     : entry.scope
+-                        ? `saved to the ${entry.scope} mcp.json`
++                        ? `Спасенный для ${entry.scope} mcp.json`
+                         : "saved to mcp.json";
+             // Global servers without an override can be turned on or off for the trusted project alone.
+@@ -773,7 +773,7 @@
+             const items = [];
+             if (!isEnabled(server)) {
+-                items.push({ value: "enable", label: "Enable", description: saved });
++                items.push({ value: "enable", label: "в состоянии", description: saved });
+                 if (inProject) {
+-                    items.push({ value: "enable-project", label: "Enable in this project", description: inProjectSaved });
++                    items.push({ value: "enable-project", label: "Включите в этот проект", description: inProjectSaved });
+                 }
+             }
+@@ -781,18 +781,18 @@
+                 const state = connection?.state;
+                 if (state === "needs-auth")
+-                    items.push({ value: "signin", label: "Sign in", description: "opens the browser" });
++                    items.push({ value: "signin", label: "Включи", description: "Открывает браузер" });
+                 if (state === "connected" && connection) {
+-                    items.push({ value: "tools", label: "Tools", description: `${connection.tools.length} offered` });
++                    items.push({ value: "tools", label: "Инструменты", description: `${connection.tools.length} offered` });
+                 }
+                 if (state === "failed" || state === "disconnected" || state === "connected" || state === "needs-auth") {
+-                    items.push({ value: "reconnect", label: "Reconnect" });
++                    items.push({ value: "reconnect", label: "Воссоединиться" });
+                 }
+                 if (state === "connected" && connection?.oauthUrl) {
+-                    items.push({ value: "signout", label: "Sign out", description: "deletes the stored credentials" });
+-                }
+-                items.push({ value: "exposure", label: "Exposure", description: exposureOf(entry) });
+-                items.push({ value: "disable", label: "Disable", description: saved });
++                    items.push({ value: "signout", label: "Подпишитесь", description: "Удалить сохраненные учетные данные" });
++                }
++                items.push({ value: "exposure", label: "экспозиция", description: exposureOf(entry) });
++                items.push({ value: "disable", label: "инвалид", description: saved });
+                 if (inProject) {
+-                    items.push({ value: "disable-project", label: "Disable in this project", description: inProjectSaved });
++                    items.push({ value: "disable-project", label: "Инвалидность в этом проекте", description: inProjectSaved });
+                 }
+             }
+@@ -800,6 +800,6 @@
+                 describeTransport(entry),
+                 `${entry.scope ?? "config"}: ${entry.source}`,
+-                ...(entry.override ? [`project override: ${entry.override}`] : []),
+-                `State: ${describeState(server, false)}`,
++                ...(entry.override ? [`Проект переопределяется: ${entry.override}`] : []),
++                `Государство: ${describeState(server, false)}`,
+             ];
+             const error = [server.message, connection?.state === "connected" ? undefined : connection?.error]
+@@ -807,5 +807,5 @@
+                 .join("\n");
+             return {
+-                title: `MCP server ${name}`,
++                title: `MCP сервер ${name}`,
+                 details: details.join("\n"),
+                 error: error || undefined,
+@@ -820,6 +820,6 @@
+             const overridden = Object.keys(server.entry.config.toolExposure ?? {}).length > 0;
+             await ui.menu(() => ({
+-                title: `Tools of ${server.entry.name}`,
+-                details: `Exposure ${exposure}: ${exposure === "hidden" ? "unreachable" : EXPOSURE_DESCRIPTIONS[exposure]}${overridden ? "\nSome tools override it with toolExposure." : ""}`,
++                title: `Инструменты ${server.entry.name}`,
++                details: `экспозиция ${exposure}: ${exposure === "hidden" ? "unreachable" : EXPOSURE_DESCRIPTIONS[exposure]}${overridden ? "\nНекоторые инструменты перекрывают его с помощью инструмента." : ""}`,
+                 items: (server.connection?.tools ?? []).map((tool) => {
+                     const toolExposure = getMcpToolExposure(server.entry.config, tool.name);
+@@ -831,5 +831,5 @@
+                     };
+                 }),
+-                empty: "The server offers no tools.",
++                empty: "Сервер не предлагает никаких инструментов.",
+                 confirmLabel: "back",
+                 cancelLabel: "back",
+@@ -839,8 +839,8 @@
+             const current = exposureOf(server.entry);
+             const choice = await ui.menu(() => ({
+-                title: `Exposure of ${server.entry.name}`,
++                title: `Воздействие ${server.entry.name}`,
+                 details: server.entry.scope === "extension"
+-                    ? `Applies to this session; the server is registered by ${server.entry.source}.`
+-                    : `Saved to ${server.entry.override ?? server.entry.source}.`,
++                    ? `Применяется к данному сеансу; сервер зарегистрирован ${server.entry.source}.`
++                    : `Спасенный для ${server.entry.override ?? server.entry.source}.`,
+                 items: Object.keys(EXPOSURE_DESCRIPTIONS).map((exposure) => ({
+                     value: exposure,
+@@ -858,9 +858,9 @@
+         /** Sign in with the manager view's sign-in screen, which shows the URL with a copy key and cancels with Esc. */
+         const signInWithUi = (ui, server) => {
+-            const title = `Sign in to ${server.entry.name}`;
++            const title = `Войти в ${server.entry.name}`;
+             const cancel = new AbortController();
+             const status = (message) => ui.status(title, message, () => cancel.abort());
+             let authorizationUrl = "";
+-            status("Contacting the authorization server…");
++            status("Свяжитесь с авторизованным сервером");
+             return signIn(server, {
+                 showAuthorizationUrl: (url) => {
+@@ -870,5 +870,5 @@
+                 promptForRedirectUrl: async (signal) => {
+                     const value = await ui.redirectUrl(title, authorizationUrl, signal);
+-                    status("Connecting…");
++                    status("Соединение");
+                     return value;
+                 },
+@@ -947,5 +947,5 @@
+         const formatStatus = () => {
+             if (servers.length === 0 && configErrors.length === 0 && overridden.length === 0) {
+-                return `No MCP servers configured. Add them to ${resolve(getAgentDir(), "mcp.json")} or .pi/mcp.json.`;
++                return `Серверы MCP не настроены. Добавьте их в ${resolve(getAgentDir(), "mcp.json")} or .pi/mcp.json.`;
+             }
+             const lines = servers.map((server) => {
+@@ -954,10 +954,10 @@
+                 const connection = server.connection;
+                 if (connection?.state === "needs-auth")
+-                    return `${name}: needs sign-in, run /mcp login ${name} (${exposure})`;
++                    return `${name}• Требуется вход, запуск /mcp login ${name} (${exposure})`;
+                 const tools = connection?.state === "connected" ? `, ${connection.tools.length} tools` : "";
+                 const state = !isEnabled(server)
+                     ? "disabled"
+                     : connection?.state === "disconnected"
+-                        ? "disconnected, reconnects on next call"
++                        ? "Отключен, повторно подключен по следующему вызову"
+                         : (connection?.state ?? "starting");
+                 const error = connection?.error && connection.state !== "connected"
+@@ -967,5 +967,5 @@
+             });
+             for (const error of configErrors)
+-                lines.push(`config error: ${error}`);
++                lines.push(`Ошибка конфигурирования: ${error}`);
+             for (const line of overridden)
+                 lines.push(`overridden: ${line}`);
+@@ -977,5 +977,5 @@
+                 const server = findServer(name);
+                 if (!server)
+-                    ctx.ui.notify(`No MCP server named "${name}".`, "error");
++                    ctx.ui.notify(`Сервер MCP не называется${name}".`, "error");
+                 else if (!options.eligible(server))
+                     ctx.ui.notify(options.none, "error");
+@@ -992,5 +992,5 @@
+             if (preferred.length === 1)
+                 return preferred[0];
+-            const choice = await ctx.ui.select("MCP server", candidates.map((server) => server.entry.name));
++            const choice = await ctx.ui.select("MCP сервер", candidates.map((server) => server.entry.name));
+             return candidates.find((server) => server.entry.name === choice);
+         };
+@@ -999,10 +999,10 @@
+             eligible: usesOAuth,
+             preferred: (server) => server.connection?.state === "needs-auth",
+-            none: "No enabled MCP server uses OAuth. Only HTTP servers without an Authorization header do.",
++            none: "Не включенный MCP-сервер использует OAuth. Только HTTP-серверы без заголовка авторизации.",
+         };
+         const loginCommand = async (server, ctx) => {
+             const { name } = server.entry;
+             if (!ctx.hasUI) {
+-                ctx.ui.notify(`Signing in to MCP server "${name}" requires interactive mode.`, "error");
++                ctx.ui.notify(`Вход на сервер MCP"${name}"требует интерактивного режима.`, "error");
+                 return;
+             }
+@@ -1017,8 +1017,8 @@
+                 failure = await signIn(server, {
+                     showAuthorizationUrl: (url) => {
+-                        ctx.ui.notify(`Sign in to MCP server "${name}" in your browser:\n${url.href}`, "info");
++                        ctx.ui.notify(`Вход на MCP-сервер"${name}"в вашем браузере:\n${url.href}`, "info");
+                         openUrl(url.href);
+                     },
+-                    promptForRedirectUrl: (signal) => ctx.ui.input(`Waiting for sign-in to "${name}". If the browser cannot reach this machine, paste the URL it was redirected to.`, "http://127.0.0.1:.../callback?code=...", { signal }),
++                    promptForRedirectUrl: (signal) => ctx.ui.input(`Жду входа в систему "${name}Если браузер не может достичь этой машины, вставьте URL, на который он был перенаправлен.`, "http://127.0.0.1:.../callback?code=...", { signal }),
+                 });
+             }
+@@ -1031,5 +1031,5 @@
+             }
+             ensureDiscoveryActive(ctx);
+-            ctx.ui.notify(`Signed in to MCP server "${name}" (${server.connection?.tools.length ?? 0} tools).`, "info");
++            ctx.ui.notify(`Подписано на MCP-сервер"${name}" (${server.connection?.tools.length ?? 0} tools).`, "info");
+         };
+         pi.on("session_start", (_event, ctx) => {
+@@ -1068,5 +1068,5 @@
+                 // The session may have been disposed meanwhile, which makes ctx stale.
+                 try {
+-                    ctx.ui.notify(`MCP failed to load: ${errorMessage(error)}`, "error");
++                    ctx.ui.notify(`MCP не удалось загрузить: ${errorMessage(error)}`, "error");
+                 }
+                 catch { }
+@@ -1092,5 +1092,5 @@
+             clearTimeout(timer);
+             if (!finished) {
+-                ctx.ui.notify("MCP servers are still connecting; their tools become available once connected.", "info");
++                ctx.ui.notify("Серверы MCP все еще подключены, их инструменты становятся доступными после подключения.", "info");
+             }
+         };
+@@ -1184,5 +1184,5 @@
+             }
+             catch (error) {
+-                ctx.ui.notify(`MCP failed to load: ${errorMessage(error)}`, "error");
++                ctx.ui.notify(`MCP не удалось загрузить: ${errorMessage(error)}`, "error");
+                 return;
+             }
+@@ -1199,5 +1199,5 @@
+         });
+         pi.registerCommand("mcp", {
+-            description: "Manage MCP servers: sign in, reconnect, enable or disable, and change exposure",
++            description: "Управление MCP-серверами: вход, повторное подключение, включение или отключение и изменение экспозиции",
+             getArgumentCompletions: (prefix) => {
+                 const [action, server, ...rest] = prefix.trimStart().split(/\s+/);
+@@ -1250,6 +1250,6 @@
+                         const removed = await signOut(server);
+                         ctx.ui.notify(removed
+-                            ? `Signed out of MCP server "${server.entry.name}".`
+-                            : `No stored credentials for MCP server "${server.entry.name}".`, "info");
++                            ? `Выписано с MCP-сервера"${server.entry.name}".`
++                            : `Никаких сохраненных учетных данных для MCP-сервера"${server.entry.name}".`, "info");
+                         return;
+                     }
+@@ -1258,5 +1258,5 @@
+                             eligible: (candidate) => candidate.connection !== undefined,
+                             preferred: (candidate) => candidate.connection?.state === "failed" || candidate.connection?.state === "disconnected",
+-                            none: "No enabled MCP server to reconnect.",
++                            none: "Не позволяет MCP-серверу подключаться.",
+                         });
+                         if (!server)
+@@ -1267,5 +1267,5 @@
+                         else {
+                             ensureDiscoveryActive(ctx);
+-                            ctx.ui.notify(`Reconnected to MCP server "${server.entry.name}" (${describeState(server)}).`, "info");
++                            ctx.ui.notify(`Подсоединен к MCP-серверу"${server.entry.name}" (${describeState(server)}).`, "info");
+                         }
+                         return;
+--- a/extensions/mcp/oauth.js
++++ b/extensions/mcp/oauth.js
+@@ -149,5 +149,5 @@
+ function renderCallbackPage(page) {
+     return page.ok
+-        ? oauthSuccessHtml("Signed in to the MCP server. You may now close this page.")
++        ? oauthSuccessHtml("Зарегистрировавшись на MCP сервере, вы можете закрыть эту страницу.")
+         : oauthErrorHtml(page.message, page.details);
+ }
+--- a/extensions/mcp/resources.js
++++ b/extensions/mcp/resources.js
+@@ -25,6 +25,6 @@
+ }
+ const stringProperty = (description) => ({ type: "string", description });
+-const SERVER_FILTER = stringProperty("MCP server name. Omit to list every server with resources.");
+-const CURSOR = stringProperty("Opaque cursor from a previous call with the same server; omit for the first page.");
++const SERVER_FILTER = stringProperty("Имя сервера MCP. Перечислите каждый сервер с ресурсами.");
++const CURSOR = stringProperty("Непрозрачный курсор с предыдущего вызова с тем же сервером; опустить для первой страницы.");
+ const LIST_PARAMETERS = {
+     type: "object",
+@@ -35,6 +35,6 @@
+     type: "object",
+     properties: {
+-        server: stringProperty("MCP server name exactly as configured. Must match the 'server' field returned by list_mcp_resources."),
+-        uri: stringProperty("Resource URI to read. Must be one of the URIs returned by list_mcp_resources."),
++        server: stringProperty("Имя сервера MCP точно так же, как и настроено. должно соответствовать полю «сервер», возвращенному ресурсами list_mcp_resources."),
++        uri: stringProperty("URI должен быть одним из URI, возвращенных list_mcp_resources."),
+     },
+     required: ["server", "uri"],
+@@ -44,5 +44,5 @@
+ const LISTING_ERRORS = {
+     type: "array",
+-    description: "Servers that could not be listed",
++    description: "Серверы, которые не могут быть перечислены",
+     items: {
+         type: "object",
+@@ -86,5 +86,5 @@
+                 properties: {
+                     server: { type: "string" },
+-                    uriTemplate: { type: "string", description: "RFC 6570 URI template" },
++                    uriTemplate: { type: "string", description: "RFC 6570 URI шаблон" },
+                     name: { type: "string" },
+                     title: optionalString,
+@@ -134,5 +134,5 @@
+         return undefined;
+     if (typeof value !== "string")
+-        throw new Error(`${key} must be a string`);
++        throw new Error(`${key} Должна быть струна`);
+     return value.trim() || undefined;
+ }
+@@ -159,5 +159,5 @@
+             return server;
+         const available = servers.map((candidate) => candidate.name).join(", ");
+-        throw new Error(`MCP server "${name}" has no resources${available ? `. Servers with resources: ${available}` : ""}`);
++        throw new Error(`Сервер MCP${name}"не имеет ресурсов${available ? `Серверы с ресурсами: ${available}` : ""}`);
+     };
+     /** One page of one server, or every page of every server. */
+@@ -176,5 +176,5 @@
+         }
+         if (cursor)
+-            throw new Error("cursor can only be used when a server is specified");
++            throw new Error("Курсор может использоваться только тогда, когда сервер указан");
+         const servers = [...options.servers()].sort((a, b) => a.name.localeCompare(b.name));
+         const results = await Promise.allSettled(servers.map((server) => all(server, { signal, timeoutMs: server.timeoutMs })));
+@@ -193,5 +193,5 @@
+         name: LIST_MCP_RESOURCES_TOOL,
+         label: LIST_MCP_RESOURCES_TOOL,
+-        description: "Lists resources provided by MCP servers. Resources allow servers to share data that provides context to language models, such as files, database schemas, or application-specific information. Prefer resources over web search when possible.",
++        description: "Ресурсы позволяют серверам обмениваться данными, которые обеспечивают контекст языковым моделям, таким как файлы, схемы баз данных или информация, специфичная для приложений. Предпочитают ресурсы веб-поиска, когда это возможно.",
+         parameters: LIST_PARAMETERS,
+         outputSchema: LIST_OUTPUT_SCHEMA,
+@@ -209,5 +209,5 @@
+         name: LIST_MCP_RESOURCE_TEMPLATES_TOOL,
+         label: LIST_MCP_RESOURCE_TEMPLATES_TOOL,
+-        description: "Lists resource templates provided by MCP servers. Parameterized resource templates allow servers to share data that takes parameters and provides context to language models, such as files, database schemas, or application-specific information. Prefer resource templates over web search when possible.",
++        description: "Параметризованные шаблоны ресурсов позволяют серверам обмениваться данными, которые принимают параметры и обеспечивают контекст для языковых моделей, таких как файлы, схемы баз данных или информация, специфичная для приложений. Предпочитают шаблоны ресурсов веб-поиска, когда это возможно.",
+         parameters: LIST_PARAMETERS,
+         outputSchema: LIST_TEMPLATES_OUTPUT_SCHEMA,
+@@ -225,5 +225,5 @@
+         name: READ_MCP_RESOURCE_TOOL,
+         label: READ_MCP_RESOURCE_TOOL,
+-        description: "Read a specific resource from an MCP server given the server name and resource URI.",
++        description: "Прочитайте конкретный ресурс с MCP-сервера, учитывая имя сервера и ресурс URI.",
+         parameters: READ_PARAMETERS,
+         outputSchema: READ_OUTPUT_SCHEMA,
+@@ -234,7 +234,7 @@
+             const uri = stringArgument(params, "uri");
+             if (!serverName)
+-                throw new Error("server must be provided");
++                throw new Error("Сервер должен быть предоставлен");
+             if (!uri)
+-                throw new Error("uri must be provided");
++                throw new Error("uri должен быть предоставлен");
+             const server = findServer(serverName);
+             const result = await server.readResource(uri, { signal, timeoutMs: server.timeoutMs });
+@@ -245,5 +245,5 @@
+             ]);
+             const converted = await toMcpModelContent(server.name, { content: blocks }, { saveOutput: saveToTempFile });
+-            const { content, fullOutputPath } = await limitMcpContent(converted.length > 0 ? converted : [{ type: "text", text: `Resource ${uri} is empty.` }], saveToTempFile);
++            const { content, fullOutputPath } = await limitMcpContent(converted.length > 0 ? converted : [{ type: "text", text: `Resource ${uri} пустой.` }], saveToTempFile);
+             const contents = result.contents.map(({ _meta: _ignored, ...rest }) => rest);
+             return {
+--- a/extensions/mcp/runtime.js
++++ b/extensions/mcp/runtime.js
+@@ -44,5 +44,5 @@
+ function signInRequiredMessage(entry) {
+     const provider = "url" in entry.config ? entry.config.auth?.provider : undefined;
+-    return `MCP server "${entry.name}" requires sign-in. Run ${provider ? `/login ${provider}` : "/mcp"} to sign in.`;
++    return `Сервер MCP${entry.name}"требуется регистрация ${provider ? `/login ${provider}` : "/mcp"} чтобы войти.`;
+ }
+ /** HTTP servers authenticate with OAuth unless the config supplies an `Authorization` header or `auth`. */
+@@ -67,5 +67,5 @@
+         return new StreamableHttpTransport({
+             url: config.url,
+-            headers: resolveHeadersOrThrow(config.headers, `MCP server "${name}"`),
++            headers: resolveHeadersOrThrow(config.headers, `Сервер MCP${name}"`),
+             authProvider,
+         });
+@@ -73,5 +73,5 @@
+     const env = {};
+     for (const [key, value] of Object.entries(config.env ?? {})) {
+-        env[key] = resolveConfigValueOrThrow(value, `MCP server "${name}" env "${key}"`);
++        env[key] = resolveConfigValueOrThrow(value, `Сервер MCP${name}" env "${key}"`);
+     }
+     return new StdioTransport({
+@@ -168,5 +168,5 @@
+             clientSecret: oauth.clientSecret === undefined
+                 ? undefined
+-                : resolveConfigValueOrThrow(oauth.clientSecret, `MCP server "${this.entry.name}" oauth.clientSecret`),
++                : resolveConfigValueOrThrow(oauth.clientSecret, `Сервер MCP${this.entry.name}" oauth.clientSecret`),
+             callbackPort: oauth.callbackPort,
+             callbackUrl: oauth.callbackUrl,
+@@ -179,5 +179,5 @@
+     getClient() {
+         if (this.closed)
+-            return Promise.reject(new Error(`MCP server "${this.entry.name}" is shut down`));
++            return Promise.reject(new Error(`Сервер MCP${this.entry.name}"Закрыто`));
+         if (this.client?.connectionState === "connected")
+             return Promise.resolve(this.client);
+@@ -341,7 +341,7 @@
+             const tools = client.serverCapabilities?.tools ? await client.listTools() : [];
+             if (this.closed)
+-                throw new Error("shut down while connecting");
++                throw new Error("Выключать при подключении");
+             if (client.connectionState !== "connected")
+-                throw new Error("connection closed during setup");
++                throw new Error("Закрытая связь во время установки");
+             this.client = client;
+             this.tools = tools;
+@@ -376,5 +376,5 @@
+         this.error = this.stderrTail ? `${errorMessage(error)}\n${this.stderrTail}` : errorMessage(error);
+         this.changed();
+-        return new Error(`MCP server "${this.entry.name}" failed to connect: ${this.error}`);
++        return new Error(`Сервер MCP${this.entry.name}"не удалось соединить: ${this.error}`);
+     }
+     /** The transport dropped. The next call reconnects; until then the status shows why. */
+@@ -385,5 +385,5 @@
+         this.state = "disconnected";
+         const stderr = stdio ? sliceTail(stdio.stderr.trim(), STDERR_TAIL_CHARS) : undefined;
+-        this.error = stderr ? `Connection closed\n${stderr}` : "Connection closed";
++        this.error = stderr ? `Связь закрыта\n${stderr}` : "Связь закрыта";
+         this.changed();
+     }
+@@ -428,5 +428,5 @@
+         }
+         catch (error) {
+-            this.error = `Failed to refresh tools: ${errorMessage(error)}`;
++            this.error = `Не удалось освежить инструменты: ${errorMessage(error)}`;
+         }
+         this.changed();
+--- a/extensions/mcp/tools.js
++++ b/extensions/mcp/tools.js
+@@ -47,5 +47,5 @@
+     });
+     if (result.isError && textOf(converted) === "") {
+-        converted.push({ type: "text", text: `MCP tool ${server}/${tool} returned an error` });
++        converted.push({ type: "text", text: `Инструмент MCP ${server}/${tool} Вернул ошибку` });
+     }
+     const { content, fullOutputPath } = await limitMcpContent(converted, saveOutput);
+@@ -77,5 +77,5 @@
+         name: options.name,
+         label,
+-        description: tool.description?.trim() || title || `MCP tool ${tool.name} from server ${server}`,
++        description: tool.description?.trim() || title || `Инструмент MCP ${tool.name} от сервера ${server}`,
+         // An object schema, which is what TypeBox schemas are at runtime.
+         parameters: normalizeMcpInputSchema(tool.inputSchema),
+@@ -93,5 +93,5 @@
+                 onProgress: (progress) => {
+                     const total = progress.total === undefined ? "" : `/${progress.total}`;
+-                    const text = progress.message ?? `Progress ${progress.progress}${total}`;
++                    const text = progress.message ?? `Прогресс ${progress.progress}${total}`;
+                     onUpdate?.({ content: [{ type: "text", text }], details: { server, tool: tool.name } });
+                 },
+@@ -130,9 +130,9 @@
+                     maxVisualLines: OUTPUT_PREVIEW_LINES,
+                     keep: "start",
+-                    formatHint: (hidden) => `${theme.fg("muted", `... (${hidden} more lines,`)} ${keyHint("app.tools.expand", "to expand")}${theme.fg("muted", ")")}`,
++                    formatHint: (hidden) => `${theme.fg("muted", `... (${hidden} Больше линий,`)} ${keyHint("app.tools.expand", "расширять")}${theme.fg("muted", ")")}`,
+                 }));
+                 const fullOutputPath = result.details?.fullOutputPath;
+                 if (fullOutputPath)
+-                    component.addChild(new Text(theme.fg("muted", `Full output: ${fullOutputPath}`), 0, 0));
++                    component.addChild(new Text(theme.fg("muted", `Полный выход: ${fullOutputPath}`), 0, 0));
+             }
+             return component;
+--- a/extensions/mcp/ui.js
++++ b/extensions/mcp/ui.js
+@@ -34,5 +34,5 @@
+         this.theme = theme;
+         this.keybindings = keybindings;
+-        this.content = frame(theme, "MCP servers", [new Text(theme.fg("muted", "Loading…"), 1, 1)]);
++        this.content = frame(theme, "MCP серверы", [new Text(theme.fg("muted", "Загрузка"), 1, 1)]);
+     }
+     get focused() {
+@@ -80,5 +80,5 @@
+                 const footer = `${keyHint("tui.select.confirm", menu.confirmLabel)} • ${keyHint("tui.select.cancel", menu.cancelLabel)}`;
+                 if (menu.items.length === 0) {
+-                    body.push(new Text(this.theme.fg("muted", menu.empty ?? "Nothing to show."), 1, 0));
++                    body.push(new Text(this.theme.fg("muted", menu.empty ?? "Нечего показывать."), 1, 0));
+                     this.setContent(frame(this.theme, menu.title, body, keyHint("tui.select.cancel", menu.cancelLabel)), {
+                         handleInput: (data) => {
+@@ -115,5 +115,5 @@
+             return;
+         }
+-        this.setContent(frame(this.theme, title, body, keyHint("tui.select.cancel", "cancel")), {
++        this.setContent(frame(this.theme, title, body, keyHint("tui.select.cancel", "отмена")), {
+             handleInput: (data) => {
+                 if (this.keybindings.matches(data, "tui.select.cancel"))
+@@ -142,11 +142,11 @@
+             const body = [
+                 new Spacer(1),
+-                new Text(this.theme.fg("muted", "Approve access in your browser. If it did not open, visit:"), 1, 0),
++                new Text(this.theme.fg("muted", "Утвердить доступ в браузере. Если он не открылся, посетите:"), 1, 0),
+                 link,
+                 new Spacer(1),
+-                new Text(this.theme.fg("muted", "If the browser runs on another machine, paste the URL it was redirected to:"), 1, 0),
++                new Text(this.theme.fg("muted", "Если браузер работает на другом компьютере, вставьте URL-адрес, который был перенаправлен на:"), 1, 0),
+                 input,
+             ];
+-            this.setContent(frame(this.theme, title, body, `${keyHint("tui.select.confirm", "submit")} • ${keyHint("tui.select.cancel", "cancel")}`), {
++            this.setContent(frame(this.theme, title, body, `${keyHint("tui.select.confirm", "submit")} • ${keyHint("tui.select.cancel", "отмена")}`), {
+                 handleInput: (data) => {
+                     if (this.keybindings.matches(data, "tui.select.confirm")) {
+--- a/extensions/tool-search/tool.js
++++ b/extensions/tool-search/tool.js
+@@ -14,6 +14,6 @@
+ export const DEFAULT_TOOL_SEARCH_LIMIT = 8;
+ export const toolSearchSchema = Type.Object({
+-    query: Type.String({ description: "Search query for deferred tools." }),
+-    limit: Type.Optional(Type.Number({ description: `Maximum number of tools to return. Defaults to ${DEFAULT_TOOL_SEARCH_LIMIT}.` })),
++    query: Type.String({ description: "Поисковый запрос для отложенных инструментов." }),
++    limit: Type.Optional(Type.Number({ description: `Максимальное количество инструментов для возвращения ${DEFAULT_TOOL_SEARCH_LIMIT}.` })),
+ });
+ /** Whether `tool_search` can load a tool with this exposure. */
+@@ -52,5 +52,5 @@
+  * stays the same while tools are registered, for example when MCP servers connect.
+  */
+-export const TOOL_SEARCH_DESCRIPTION = `# Tool discovery\n\nSearches over deferred tool metadata with BM25 and exposes matching tools for the next model call.\n\nSome of the tools, such as tools of MCP servers, may not have been provided to you upfront, and you should use this tool (\`${TOOL_SEARCH_TOOL_NAME}\`) to search for the required tools. For MCP tool discovery, always use \`${TOOL_SEARCH_TOOL_NAME}\`.`;
++export const TOOL_SEARCH_DESCRIPTION = `# Tool discovery\n\nПоиск метаданных отложенного инструмента с помощью BM25 и поиск соответствующих инструментов для следующего вызова модели.\n\nSome of the tools, such as tools of MCP servers, may not have been provided to you upfront, and you should use this tool (\`${TOOL_SEARCH_TOOL_NAME}\`) to search for the required tools. For MCP tool discovery, always use \`${TOOL_SEARCH_TOOL_NAME}\`.`;
+ export function createToolSearchToolDefinition(options = {}) {
+     return {
+@@ -58,5 +58,5 @@
+         label: TOOL_SEARCH_TOOL_NAME,
+         description: TOOL_SEARCH_DESCRIPTION,
+-        promptSnippet: "Search for tools that are not loaded yet and load the matches",
++        promptSnippet: "Поиск инструментов, которые еще не загружены, и загрузка матчей",
+         parameters: toolSearchSchema,
+         // Searching is not something scripts need; it changes what the model sees.
+@@ -66,12 +66,12 @@
+         async execute(_toolCallId, { query, limit }) {
+             if (query.trim() === "")
+-                throw new Error("query must not be empty");
++                throw new Error("Запрос не должен быть пустым");
+             const max = limit ?? DEFAULT_TOOL_SEARCH_LIMIT;
+             if (!Number.isInteger(max) || max <= 0)
+-                throw new Error("limit must be a positive integer");
++                throw new Error("Предел должен быть положительным целым числом");
+             const tools = options.tools ? searchAndLoad(options.tools, query, max) : [];
+             const text = tools.length === 0
+-                ? "No matching tools found."
+-                : `Loaded ${tools.length} tool${tools.length === 1 ? "" : "s"}. They are available from your next call:\n${tools
++                ? "Не найдено никаких инструментов для подбора."
++                : `загруженный ${tools.length} tool${tools.length === 1 ? "" : "s"}Они доступны по вашему следующему звонку:\n${tools
+                     .map((tool) => `- ${tool.name}: ${tool.description.trim().split(/\r?\n/)[0]}`)
+                     .join("\n")}`;
+--- a/main.js
++++ b/main.js
+@@ -1,2 +1,3 @@
++import { setup as hyxemSetup, quality, qualityPath } from './hyxem-setup.js';
+ /**
+  * Main entry point for the coding agent CLI.
+@@ -50,5 +51,5 @@
+ import { isLocalPath, normalizePath, resolvePath } from "./utils/paths.js";
+ import { cleanupWindowsSelfUpdateQuarantine } from "./utils/windows-self-update.js";
+-const EXTENSION_LOAD_FAILURE_HINT = `Hint: Start without extensions using "${APP_NAME} -ne".`;
++const EXTENSION_LOAD_FAILURE_HINT = `Подсказка: Начать без расширения с помощью "${APP_NAME} -ne".`;
+ /**
+  * Read all content from piped stdin.
+@@ -147,6 +148,6 @@
+     }
+     catch (error) {
+-        const message = error instanceof AuthCommandError ? error.message : "Failed to parse auth command";
+-        console.error(chalk.red(`Error: ${message}`));
++        const message = error instanceof AuthCommandError ? error.message : "Не удалось разобрать команду";
++        console.error(chalk.red(`Ошибка: ${message}`));
+         process.exitCode = 1;
+         return true;
+@@ -203,6 +204,6 @@
+     }
+     catch (error) {
+-        const message = error instanceof AuthCommandError ? error.message : "Failed to resolve credential";
+-        console.error(chalk.red(`Error: ${message}`));
++        const message = error instanceof AuthCommandError ? error.message : "Не удалось получить данные для входа";
++        console.error(chalk.red(`Ошибка: ${message}`));
+         process.exitCode = command.kind === "check" ? 2 : 1;
+     }
+@@ -299,5 +300,5 @@
+     catch (error) {
+         const message = error instanceof Error ? error.message : String(error);
+-        console.error(chalk.red(`Error: ${message}`));
++        console.error(chalk.red(`Ошибка: ${message}`));
+         process.exit(1);
+     }
+@@ -309,5 +310,5 @@
+     catch (error) {
+         const message = error instanceof Error ? error.message : String(error);
+-        console.error(chalk.red(`Error: ${message}`));
++        console.error(chalk.red(`Ошибка: ${message}`));
+         process.exit(1);
+     }
+@@ -319,5 +320,5 @@
+     catch (error) {
+         const message = error instanceof Error ? error.message : String(error);
+-        console.error(chalk.red(`Error: ${message}`));
++        console.error(chalk.red(`Ошибка: ${message}`));
+         process.exit(1);
+     }
+@@ -331,5 +332,5 @@
+             const existingTarget = findLocalSessionByExactId(parsed.sessionId, cwd, sessionDir);
+             if (existingTarget) {
+-                console.error(chalk.red(`Session already exists with id '${parsed.sessionId}'`));
++                console.error(chalk.red(`Сессия уже существует с id'${parsed.sessionId}'`));
+                 process.exit(1);
+             }
+@@ -342,5 +343,5 @@
+                 return forkSessionOrExit(resolved.path, cwd, sessionDir, parsed.sessionId);
+             case "not_found":
+-                console.error(chalk.red(`No session found matching '${resolved.arg}'`));
++                console.error(chalk.red(`Ни один сеанс не нашел совпадения${resolved.arg}'`));
+                 process.exit(1);
+         }
+@@ -353,8 +354,8 @@
+                 return openSessionOrExit(resolved.path, sessionDir);
+             case "global": {
+-                console.log(chalk.yellow(`Session found in different project: ${resolved.cwd}`));
+-                const shouldFork = await promptConfirm("Fork this session into current directory?");
++                console.log(chalk.yellow(`Сеанс найден в другом проекте: ${resolved.cwd}`));
++                const shouldFork = await promptConfirm("Создать ветку этого сеанса в текущей папке?");
+                 if (!shouldFork) {
+-                    console.log(chalk.dim("Aborted."));
++                    console.log(chalk.dim("Отменён."));
+                     process.exit(0);
+                 }
+@@ -362,5 +363,5 @@
+             }
+             case "not_found":
+-                console.error(chalk.red(`No session found matching '${resolved.arg}'`));
++                console.error(chalk.red(`Ни один сеанс не нашел совпадения${resolved.arg}'`));
+                 process.exit(1);
+         }
+@@ -370,5 +371,5 @@
+             const selectedPath = await selectSession((onProgress, signal) => SessionManager.list(cwd, sessionDir, onProgress, signal), (onProgress, signal) => SessionManager.listAll(sessionDir, onProgress, signal), settingsManager);
+             if (!selectedPath) {
+-                console.log(chalk.dim("No session selected"));
++                console.log(chalk.dim("Сеанс не выбран"));
+                 process.exit(0);
+             }
+@@ -387,5 +388,5 @@
+             return SessionManager.open(existingSession.path, sessionDir);
+         }
+-        console.error(chalk.yellow(`Warning: No project session found with id '${parsed.sessionId}'; creating a new session with that id.`));
++        console.error(chalk.yellow(`Предупреждение: ни одна сессия проекта не найдена с идентификатором${parsed.sessionId}Создать новый сеанс с этим идентификатором.`));
+     }
+     return SessionManager.create(cwd, sessionDir, { id: parsed.sessionId });
+@@ -488,5 +489,5 @@
+     const agentDirArg = applyAgentDirArg(cliArgs);
+     if (agentDirArg.kind === "error") {
+-        console.error(chalk.red(`Error: ${agentDirArg.message}`));
++        console.error(chalk.red(`Ошибка: ${agentDirArg.message}`));
+         process.exit(1);
+     }
+@@ -518,5 +519,5 @@
+         if (error.code !== "ENOENT")
+             throw error;
+-        console.error(chalk.red("Error: The current working directory no longer exists. Change to an existing directory and try again."));
++        console.error(chalk.red("Ошибка: Текущий рабочий каталог больше не существует. Измените существующий каталог и попробуйте снова."));
+         process.exit(1);
+     }
+@@ -549,5 +550,5 @@
+         for (const d of parsed.diagnostics) {
+             const color = d.type === "error" ? chalk.red : chalk.yellow;
+-            console.error(color(`${d.type === "error" ? "Error" : "Warning"}: ${d.message}`));
++            console.error(color(`${d.type === "error" ? "Error" : "Предупреждение"}: ${d.message}`));
+         }
+         if (parsed.diagnostics.some((d) => d.type === "error")) {
+@@ -567,9 +568,9 @@
+         }
+         catch (error) {
+-            const message = error instanceof Error ? error.message : "Failed to export session";
+-            console.error(chalk.red(`Error: ${message}`));
++            const message = error instanceof Error ? error.message : "Не удалось экспортировать сеанс";
++            console.error(chalk.red(`Ошибка: ${message}`));
+             process.exit(1);
+         }
+-        console.log(`Exported to: ${result}`);
++        console.log(`Экспортируется в: ${result}`);
+         process.exit(0);
+     }
+@@ -580,5 +581,5 @@
+     }
+     if (parsed.mode === "rpc" && parsed.fileArgs.length > 0) {
+-        console.error(chalk.red("Error: @file arguments are not supported in RPC mode"));
++        console.error(chalk.red("Ошибка: аргументы @file не поддерживаются в режиме RPC"));
+         process.exit(1);
+     }
+@@ -589,4 +590,12 @@
+     time("runMigrations");
+     const startupSettingsManager = SettingsManager.create(cwd, agentDir);
++    if (!parsed.help && parsed.listModels === undefined) {
++        try {
++            if (!await hyxemSetup(agentDir, startupSettingsManager, appMode === "interactive" && process.stdin.isTTY && process.stderr.isTTY)) process.exit(1);
++        } catch {
++            console.error("Не удалось настроить HyxemAi. Проверьте models.json, auth.json и права записи в папке профиля.");
++            process.exit(1);
++        }
++    }
+     const startupSettingsDiagnostics = collectSettingsDiagnostics(startupSettingsManager);
+     // Experimental first-time setup: analytics opt-in.
+@@ -704,9 +713,10 @@
+                 onPackageProgress,
+                 additionalExtensionPaths: resolvedExtensionPaths,
+-                additionalSkillPaths: resolvedSkillPaths,
++                additionalSkillPaths: parsed.noSkills ? resolvedSkillPaths : [...(resolvedSkillPaths ?? []), qualityPath],
+                 additionalPromptTemplatePaths: resolvedPromptTemplatePaths,
+                 additionalThemePaths: resolvedThemePaths,
+                 noExtensions: parsed.noExtensions,
+                 disabledBuiltinExtensions: parsed.noMcp ? ["mcp"] : undefined,
++                hyxemFast: parsed.hyxemFast,
+                 noSkills: parsed.noSkills,
+                 noPromptTemplates: parsed.noPromptTemplates,
+@@ -715,4 +725,5 @@
+                 systemPrompt: parsed.systemPrompt,
+                 appendSystemPrompt: parsed.appendSystemPrompt,
++                appendSystemPromptOverride: parts => parts.includes(quality) ? parts : [...parts, quality],
+                 extensionFactories,
+             },
+@@ -725,9 +736,9 @@
+             ...resourceLoader.getExtensions().errors.map(({ path, error }) => ({
+                 type: "error",
+-                message: `Failed to load extension "${path}": ${error}`,
++                message: `Не удалось загрузить расширение «${path}": ${error}`,
+             })),
+             ...(resourceLoader.getExtensions().warnings ?? []).map(({ path, warning }) => ({
+                 type: "warning",
+-                message: `Extension package "${path}": ${warning}`,
++                message: `Упаковка для продления"${path}": ${warning}`,
+             })),
+         ];
+@@ -851,5 +862,5 @@
+     const startupBenchmark = isTruthyEnvFlag(process.env.PI_STARTUP_BENCHMARK);
+     if (startupBenchmark && appMode !== "interactive") {
+-        console.error(chalk.red("Error: PI_STARTUP_BENCHMARK only supports interactive mode"));
++        console.error(chalk.red("Ошибка: PI_STARTUP_BENCHMARK поддерживает только интерактивный режим"));
+         process.exit(1);
+     }
+--- a/package-manager-cli.js
++++ b/package-manager-cli.js
+@@ -42,5 +42,5 @@
+     }
+     catch {
+-        throw new Error(`Managed install marker is missing or invalid: ${markerPath}`);
++        throw new Error(`Управляемый маркер установки отсутствует или недействителен: ${markerPath}`);
+     }
+     // install.ps1 records a Windows entrypoint (C:\...\pi.cmd). WSL can run that install
+@@ -50,5 +50,5 @@
+         typeof entrypointPath === "string" &&
+         /^(?:[A-Za-z]:\\|\\\\)/.test(entrypointPath)) {
+-        throw new Error(`This is the Windows installation of ${APP_NAME}, run from WSL. Running the Windows installation from WSL is unsupported, so it cannot update itself here. Update it from Windows, or install ${APP_NAME} in WSL.`);
++        throw new Error(`Это установка Windows ${APP_NAME}Запуск установки Windows от WSL не поддерживается, поэтому он не может обновляться здесь. Обновить его из Windows или установить ${APP_NAME} В WSL.`);
+     }
+     return managedRoot;
+@@ -57,5 +57,5 @@
+     const response = await fetch(url, { headers: { "User-Agent": getPiUserAgent(VERSION) } });
+     if (!response.ok) {
+-        throw new Error(`Could not download managed installer ${label} from ${url}: HTTP ${response.status}`);
++        throw new Error(`Не удалось скачать управляемый установщик ${label} from ${url}: HTTP ${response.status}`);
+     }
+     return await response.text();
+@@ -76,5 +76,5 @@
+     const code = await waitForChildProcess(spawnProcess("npm", args, { cwd: stageDir, stdio: "inherit" }));
+     if (code !== 0)
+-        throw new Error(`npm ${args.join(" ")} exited with code ${code ?? "unknown"}`);
++        throw new Error(`npm ${args.join(" ")} Выйти с кодом ${code ?? "unknown"}`);
+ }
+ /**
+@@ -98,10 +98,10 @@
+     });
+     if (result.error || result.status !== 0) {
+-        const reason = result.error?.message || result.stderr.trim() || `exit code ${result.status ?? "unknown"}`;
+-        throw new Error(`Could not verify managed Pi ${expectedVersion}: ${reason}`);
++        const reason = result.error?.message || result.stderr.trim() || `код выхода ${result.status ?? "unknown"}`;
++        throw new Error(`Не удалось проверить управляемый пи ${expectedVersion}: ${reason}`);
+     }
+     const installedVersion = result.stdout.trim();
+     if (installedVersion !== expectedVersion) {
+-        throw new Error(`Managed Pi smoke test returned version ${installedVersion}; expected ${expectedVersion}.`);
++        throw new Error(`Проверка дыма от Pi вернулась ${installedVersion}; expected ${expectedVersion}.`);
+     }
+ }
+@@ -177,5 +177,5 @@
+ async function runManagedSelfUpdate(managedRoot, version) {
+     if (!MANAGED_RELEASE_VERSION_RE.test(version)) {
+-        throw new Error(`Invalid managed release version: ${version}`);
++        throw new Error(`Недействительная управляемая версия релиза: ${version}`);
+     }
+     let releaseLock;
+@@ -185,5 +185,5 @@
+     catch (error) {
+         if (error instanceof Error && "code" in error && error.code === "ELOCKED") {
+-            throw new Error("Another managed Pi update is already running.");
++            throw new Error("Еще одно управляемое обновление Pi уже запущено.");
+         }
+         throw error;
+@@ -263,12 +263,12 @@
+ const CONFIG_COMMAND_USAGE = `${APP_NAME} config [-l] [--approve|--no-approve]`;
+ function printConfigCommandHelp() {
+-    console.log(`${chalk.bold("Usage:")}
++    console.log(`${chalk.bold("Использование:")}
+   ${CONFIG_COMMAND_USAGE}
+ 
+-Open the resource configuration TUI to enable or disable package resources.
+-Without -l, starts in global settings (~/${CONFIG_DIR_NAME}/agent/settings.json).
+-Press Tab in the TUI to switch between global and project-local modes.
+-
+-Options:
++Откройте конфигурацию ресурса TUI для включения или отключения ресурсов пакета.
++Без -l начинается в глобальных условиях (~/)${CONFIG_DIR_NAME}/agent/settings.json).
++Нажмите Tab в TUI, чтобы переключаться между глобальным и проектным локальными режимами.
++
++Варианты:
+   -l, --local       Edit project overrides (${CONFIG_DIR_NAME}/settings.json)
+   -a, --approve     Trust project-local files for this command with -l
+@@ -279,15 +279,15 @@
+     switch (command) {
+         case "install":
+-            console.log(`${chalk.bold("Usage:")}
++            console.log(`${chalk.bold("Использование")}
+   ${getPackageCommandUsage("install")}
+ 
+-Install a package and add it to settings.
+-
+-Options:
+-  -l, --local       Install project-locally (${CONFIG_DIR_NAME}/settings.json)
+-  -a, --approve     Trust project-local files for this command
+-  -na, --no-approve Ignore project-local files for this command
+-
+-Examples:
++Установить пакет и добавить его в настройки.
++
++Параметры
++  -l, --local       Установить для проекта (${CONFIG_DIR_NAME}/settings.json)
++  -a, --approve     Доверять файлам проекта для этой команды
++  -na, --no-approve Игнорировать файлы проекта для этой команды
++
++Примеры
+   ${APP_NAME} install npm:@foo/bar
+   ${APP_NAME} install git:github.com/user/repo
+@@ -299,16 +299,16 @@
+             return;
+         case "remove":
+-            console.log(`${chalk.bold("Usage:")}
++            console.log(`${chalk.bold("Использование")}
+   ${getPackageCommandUsage("remove")}
+ 
+-Remove a package and its source from settings.
+-Alias: ${APP_NAME} uninstall <source> [-l]
+-
+-Options:
+-  -l, --local       Remove from project settings (${CONFIG_DIR_NAME}/settings.json)
+-  -a, --approve     Trust project-local files for this command
+-  -na, --no-approve Ignore project-local files for this command
+-
+-Examples:
++Удалить пакет и его источник из настроек.
++Синоним ${APP_NAME} uninstall <source> [-l]
++
++Параметры
++  -l, --local       Удалить из настроек проекта (${CONFIG_DIR_NAME}/settings.json)
++  -a, --approve     Доверять файлам проекта для этой команды
++  -na, --no-approve Игнорировать файлы проекта для этой команды
++
++Примеры
+   ${APP_NAME} remove npm:@foo/bar
+   ${APP_NAME} uninstall npm:@foo/bar
+@@ -316,36 +316,36 @@
+             return;
+         case "update":
+-            console.log(`${chalk.bold("Usage:")}
++            console.log(`${chalk.bold("Использование")}
+   ${getPackageCommandUsage("update")}
+ 
+-Update pi, installed packages, or model catalogs.
+-
+-Options:
+-  --self                  Update pi only (default when no target is given)
+-  --extensions            Update installed packages only
+-  --models                Refresh model catalogs only
+-  --all                   Update pi and installed packages
+-  --extension <source>    Update one package only
+-  -a, --approve           Trust project-local files for this command
+-  -na, --no-approve       Ignore project-local files for this command
+-  --force                 Reinstall pi even if the current version is latest
+-
+-Short forms:
+-  ${APP_NAME} update                Update pi only
+-  ${APP_NAME} update --all          Update pi and all extensions
+-  ${APP_NAME} update --models       Refresh model catalogs only
+-  ${APP_NAME} update <source>       Update one package
+-  ${APP_NAME} update pi             Update pi only (self works as alias to pi)
++Обновить приложение, пакеты или каталоги моделей. Локализация привязана к версии 1.12.0.
++
++Параметры
++  --self                  Обновить только приложение (по умолчанию)
++  --extensions            Обновить только пакеты
++  --models                Обновить только каталоги моделей
++  --all                   Обновить приложение и установленные пакеты
++  --extension <source>    Обновить один пакет
++  -a, --approve           Доверять файлам проекта для этой команды
++  -na, --no-approve       Игнорировать файлы проекта для этой команды
++  --force                 Переустановить даже последнюю версию
++
++Краткие формы
++  ${APP_NAME} update                Обновить только приложение
++  ${APP_NAME} update --all          Обновить приложение и расширения
++  ${APP_NAME} update --models       Обновить только каталоги моделей
++  ${APP_NAME} update <source>       Обновить один пакет
++  ${APP_NAME} update self           Обновить только приложение
+ `);
+             return;
+         case "list":
+-            console.log(`${chalk.bold("Usage:")}
++            console.log(`${chalk.bold("Использование")}
+   ${getPackageCommandUsage("list")}
+ 
+-List installed packages from user and project settings.
+-
+-Options:
+-  -a, --approve      Trust project-local files for this command
+-  -na, --no-approve  Ignore project-local files for this command
++Показать пакеты пользователя и проекта.
++
++Параметры
++  -a, --approve      Доверять файлам проекта для этой команды
++  -na, --no-approve  Игнорировать файлы проекта для этой команды
+ `);
+             return;
+@@ -574,5 +574,5 @@
+         });
+         if (result.aborted) {
+-            throw new Error("Model catalog refresh timed out.");
++            throw new Error("Обновление каталога моделей отложено.");
+         }
+         const failures = [];
+@@ -580,5 +580,5 @@
+             // A stale login only affects that provider's catalog; the others are still worth refreshing.
+             if (error instanceof ModelsError && error.code === "oauth") {
+-                console.warn(chalk.yellow(`Warning: skipped model catalog for ${provider}: ${error.message}\nLog in again with \`${APP_NAME} auth login ${provider}\` to refresh it.`));
++                console.warn(chalk.yellow(`Предупреждение: пропущен каталог моделей для ${provider}: ${error.message}\nLog in again with \`${APP_NAME} авторизованный ${provider}\` to refresh it.`));
+             }
+             else {
+@@ -587,5 +587,5 @@
+         }
+         if (failures.length > 0) {
+-            throw new Error(`Could not refresh model catalogs: ${failures.join("; ")}`);
++            throw new Error(`Не удалось обновить модельные каталоги: ${failures.join("; ")}`);
+         }
+     }
+@@ -593,8 +593,8 @@
+         clearTimeout(timeout);
+     }
+-    console.log(chalk.green("Model catalogs refreshed"));
++    console.log(chalk.green("Модернизированные каталоги моделей"));
+ }
+ function printSelfUpdateUnavailable(npmCommand, updatePackageTarget = PACKAGE_NAME) {
+-    console.error(`error: ${APP_NAME} cannot self-update this installation.`);
++    console.error(`error: ${APP_NAME} Невозможно самостоятельно обновить эту установку.`);
+     console.error(getSelfUpdateUnavailableInstruction(PACKAGE_NAME, npmCommand, updatePackageTarget));
+     console.error(`To make \`${APP_NAME} update\` run your own update command, set PI_SELF_UPDATE_COMMAND or the selfUpdateCommand setting.`);
+@@ -602,12 +602,12 @@
+     if (entrypoint) {
+         console.error("");
+-        console.error(`Location of ${APP_NAME} executable: ${entrypoint}`);
++        console.error(`Местонахождение ${APP_NAME} executable: ${entrypoint}`);
+     }
+ }
+ function printSelfUpdateFallback(command) {
+-    console.error(chalk.dim(`If this keeps failing, run this command yourself: ${command.display}`));
++    console.error(chalk.dim(`Если это не удается, запустите эту команду самостоятельно: ${command.display}`));
+ }
+ function printPnpmSelfUpdateMetadataHint() {
+-    console.error(chalk.yellow("If pnpm reports missing package versions, its cached registry metadata may be stale."));
++    console.error(chalk.yellow("Если pnpm сообщает об отсутствии версий пакетов, его метаданные кэшированного реестра могут быть устаревшими."));
+     console.error(chalk.yellow(`Run \`pnpm store prune\` and retry \`${APP_NAME} update --self\`.`));
+ }
+@@ -618,5 +618,5 @@
+     }
+     console.log();
+-    console.log(chalk.bold(chalk.yellow("Update note")));
++    console.log(chalk.bold(chalk.yellow("Обновленная записка")));
+     try {
+         const width = Math.max(20, process.stdout.columns ?? 80);
+@@ -637,10 +637,10 @@
+     }
+     catch (error) {
+-        throw new Error(`Could not determine latest ${APP_NAME} version: ${formatVersionCheckError(error)}`, {
++        throw new Error(`Не удалось определить последние ${APP_NAME} version: ${formatVersionCheckError(error)}`, {
+             cause: error,
+         });
+     }
+     if (!latestRelease) {
+-        throw new Error(`Could not determine latest ${APP_NAME} version.`);
++        throw new Error(`Не удалось определить последние ${APP_NAME} version.`);
+     }
+     const packageName = latestRelease.packageName ?? PACKAGE_NAME;
+@@ -655,9 +655,9 @@
+         };
+     }
+-    console.log(chalk.green(`${APP_NAME} is already up to date (v${VERSION})`));
++    console.log(chalk.green(`${APP_NAME} Уже в курсе (v)${VERSION})`));
+     return { packageName, installSpec, version: latestRelease.version, shouldRun: false };
+ }
+ async function runSelfUpdate(command) {
+-    console.log(chalk.dim(`Updating ${APP_NAME} with ${command.display}...`));
++    console.log(chalk.dim(`Обновление ${APP_NAME} with ${command.display}...`));
+     for (const step of command.steps ?? [command]) {
+         await new Promise((resolve, reject) => {
+@@ -673,8 +673,8 @@
+                 }
+                 else if (signal) {
+-                    reject(new Error(`${step.display} terminated by signal ${signal}`));
++                    reject(new Error(`${step.display} Прекращается сигналом ${signal}`));
+                 }
+                 else {
+-                    reject(new Error(`${step.display} exited with code ${code ?? "unknown"}`));
++                    reject(new Error(`${step.display} Выйти с кодом ${code ?? "unknown"}`));
+                 }
+             });
+@@ -692,6 +692,6 @@
+     }
+     catch (error) {
+-        const message = error instanceof Error ? error.message : "Unknown self-update command error";
+-        console.error(chalk.red(`Error: ${message}`));
++        const message = error instanceof Error ? error.message : "Неизвестная ошибка самообновления команды";
++        console.error(chalk.red(`Ошибка: ${message}`));
+         process.exitCode = 1;
+         return;
+@@ -702,8 +702,8 @@
+     const installedVersion = change?.kind === "updated" && change.version === plan.version ? change.version : readVersionOnPath();
+     if (installedVersion === plan.version) {
+-        console.log(chalk.green(`Updated ${APP_NAME} from ${VERSION} to ${plan.version}`));
++        console.log(chalk.green(`Обновлено ${APP_NAME} from ${VERSION} to ${plan.version}`));
+         return;
+     }
+-    console.log(chalk.yellow(`Ran ${command.display}, but \`${APP_NAME} --version\` reports ${installedVersion ?? "no version"}, not ${plan.version}.`));
++    console.log(chalk.yellow(`Рана ${command.display}, but \`${APP_NAME} --version\` reports ${installedVersion ?? "Нет версии"}, not ${plan.version}.`));
+ }
+ /** Version printed by `pi --version` as resolved from PATH, the pi the user runs next. */
+@@ -779,9 +779,9 @@
+             rmSync(temporaryPath, { force: true });
+         }
+-        console.log(chalk.dim(`Kept ${shebang} in ${launcherPath}`));
++        console.log(chalk.dim(`схваченный ${shebang} in ${launcherPath}`));
+     }
+     catch (error) {
+         const message = error instanceof Error ? error.message : String(error);
+-        console.error(chalk.yellow(`Warning: could not restore ${shebang} in ${launcherPath ?? `the ${packageName} launcher`}: ${message}`));
++        console.error(chalk.yellow(`Предупреждение: не удалось восстановить ${shebang} in ${launcherPath ?? `the ${packageName} launcher`}: ${message}`));
+     }
+ }
+@@ -799,5 +799,5 @@
+ function reportProjectTrustWarnings(warnings) {
+     for (const warning of warnings) {
+-        console.error(chalk.yellow(`Warning: ${warning}`));
++        console.error(chalk.yellow(`Предупреждение: ${warning}`));
+     }
+ }
+@@ -821,5 +821,5 @@
+         : undefined;
+     for (const error of extensionsResult?.errors ?? []) {
+-        projectTrustWarnings.push(`Failed to load extension "${error.path}": ${error.error}`);
++        projectTrustWarnings.push(`Не удалось загрузить расширение «${error.path}": ${error.error}`);
+     }
+     const projectTrusted = await resolveProjectTrusted({
+@@ -862,5 +862,5 @@
+         }
+         else if (arg.startsWith("-")) {
+-            console.error(chalk.red(`Unknown option ${arg} for "config".`));
++            console.error(chalk.red(`Неизвестный вариант ${arg} for "config".`));
+             console.error(chalk.dim(`Use "${APP_NAME} --help" or "${CONFIG_COMMAND_USAGE}".`));
+             process.exitCode = 1;
+@@ -868,6 +868,6 @@
+         }
+         else {
+-            console.error(chalk.red(`Unexpected argument ${arg}.`));
+-            console.error(chalk.dim(`Usage: ${CONFIG_COMMAND_USAGE}`));
++            console.error(chalk.red(`Неожиданный аргумент ${arg}.`));
++            console.error(chalk.dim(`Использование: ${CONFIG_COMMAND_USAGE}`));
+             process.exitCode = 1;
+             return true;
+@@ -888,5 +888,5 @@
+         return true;
+     }
+-    reportSettingsErrors(settingsManager, "config command");
++    reportSettingsErrors(settingsManager, "команда конфигурирования");
+     const builtinExtensions = (runtimeOptions.extensionFactories ?? [])
+         .filter(isBuiltinExtension)
+@@ -904,5 +904,5 @@
+     const installWarnings = new Set([...(globalResolvedPaths.installFailures ?? []), ...(projectResolvedPaths.installFailures ?? [])].map(formatPackageInstallWarning));
+     for (const warning of installWarnings) {
+-        console.error(chalk.yellow(`Warning: ${warning}`));
++        console.error(chalk.yellow(`Предупреждение: ${warning}`));
+     }
+     await selectConfig({
+@@ -926,5 +926,5 @@
+     }
+     if (options.invalidOption) {
+-        console.error(chalk.red(`Unknown option ${options.invalidOption} for "${options.command}".`));
++        console.error(chalk.red(`Неизвестный вариант ${options.invalidOption} for "${options.command}".`));
+         console.error(chalk.dim(`Use "${APP_NAME} --help" or "${getPackageCommandUsage(options.command)}".`));
+         process.exitCode = 1;
+@@ -932,12 +932,12 @@
+     }
+     if (options.missingOptionValue) {
+-        console.error(chalk.red(`Missing value for ${options.missingOptionValue}.`));
+-        console.error(chalk.dim(`Usage: ${getPackageCommandUsage(options.command)}`));
++        console.error(chalk.red(`Недостающее значение для ${options.missingOptionValue}.`));
++        console.error(chalk.dim(`Использование: ${getPackageCommandUsage(options.command)}`));
+         process.exitCode = 1;
+         return true;
+     }
+     if (options.invalidArgument) {
+-        console.error(chalk.red(`Unexpected argument ${options.invalidArgument}.`));
+-        console.error(chalk.dim(`Usage: ${getPackageCommandUsage(options.command)}`));
++        console.error(chalk.red(`Неожиданный аргумент ${options.invalidArgument}.`));
++        console.error(chalk.dim(`Использование: ${getPackageCommandUsage(options.command)}`));
+         process.exitCode = 1;
+         return true;
+@@ -945,5 +945,5 @@
+     if (options.conflictingOptions) {
+         console.error(chalk.red(options.conflictingOptions));
+-        console.error(chalk.dim(`Usage: ${getPackageCommandUsage(options.command)}`));
++        console.error(chalk.dim(`Использование: ${getPackageCommandUsage(options.command)}`));
+         process.exitCode = 1;
+         return true;
+@@ -951,6 +951,6 @@
+     const source = options.source;
+     if ((options.command === "install" || options.command === "remove") && !source) {
+-        console.error(chalk.red(`Missing ${options.command} source.`));
+-        console.error(chalk.dim(`Usage: ${getPackageCommandUsage(options.command)}`));
++        console.error(chalk.red(`Пропавший ${options.command} source.`));
++        console.error(chalk.dim(`Использование: ${getPackageCommandUsage(options.command)}`));
+         process.exitCode = 1;
+         return true;
+@@ -961,6 +961,6 @@
+         }
+         catch (error) {
+-            const message = error instanceof Error ? error.message : "Unknown model catalog refresh error";
+-            console.error(chalk.red(`Error: ${message}`));
++            const message = error instanceof Error ? error.message : "Неизвестная ошибка обновления каталога моделей";
++            console.error(chalk.red(`Ошибка: ${message}`));
+             process.exitCode = 1;
+         }
+@@ -983,5 +983,5 @@
+         return true;
+     }
+-    reportSettingsErrors(settingsManager, "package command");
++    reportSettingsErrors(settingsManager, "Комплект команд");
+     const selfUpdateNpmCommand = settingsManager.getGlobalSettings().npmCommand;
+     const packageManager = new DefaultPackageManager({ cwd, agentDir, settingsManager });
+@@ -1006,14 +1006,14 @@
+             case "install":
+                 await packageManager.installAndPersist(source, { local: options.local });
+-                console.log(chalk.green(`Installed ${source}`));
++                console.log(chalk.green(`установленный ${source}`));
+                 return true;
+             case "remove": {
+                 const removed = await packageManager.removeAndPersist(source, { local: options.local });
+                 if (!removed) {
+-                    console.error(chalk.red(`No matching package found for ${source}`));
++                    console.error(chalk.red(`Не найдено ни одного пакета для ${source}`));
+                     process.exitCode = 1;
+                     return true;
+                 }
+-                console.log(chalk.green(`Removed ${source}`));
++                console.log(chalk.green(`Удаленный ${source}`));
+                 return true;
+             }
+@@ -1023,5 +1023,5 @@
+                 const projectPackages = configuredPackages.filter((pkg) => pkg.scope === "project");
+                 if (configuredPackages.length === 0) {
+-                    console.log(chalk.dim("No packages installed."));
++                    console.log(chalk.dim("Никаких пакетов не установлено."));
+                     return true;
+                 }
+@@ -1034,5 +1034,5 @@
+                 };
+                 if (userPackages.length > 0) {
+-                    console.log(chalk.bold("User packages:"));
++                    console.log(chalk.bold("Пользовательские пакеты:"));
+                     for (const pkg of userPackages) {
+                         formatPackage(pkg);
+@@ -1042,5 +1042,5 @@
+                     if (userPackages.length > 0)
+                         console.log();
+-                    console.log(chalk.bold("Project packages:"));
++                    console.log(chalk.bold("Проектные пакеты:"));
+                     for (const pkg of projectPackages) {
+                         formatPackage(pkg);
+@@ -1052,5 +1052,5 @@
+                 const target = options.updateTarget ?? { type: "self" };
+                 if (options.showExtensionsSkippedNote) {
+-                    console.log(chalk.dim(`Extensions are skipped. Run ${APP_NAME} update --extensions to update extensions.`));
++                    console.log(chalk.dim(`Пропускные дни пропущены ${APP_NAME} update --extensions to update extensions.`));
+                 }
+                 if (updateTargetIncludesExtensions(target)) {
+@@ -1059,17 +1059,17 @@
+                     // Only claim "up to date" when the update actually checked and nothing warned.
+                     if (isOfflineModeEnabled()) {
+-                        console.log(chalk.yellow("Skipped package updates (offline mode)"));
++                        console.log(chalk.yellow("Пропущенные обновления пакетов (офлайн-режим)"));
+                     }
+                     else if (updatedPackages.length === 0 && warningCount > 0) {
+                         console.log(chalk.yellow(updateSource
+-                            ? `${updateSource} was not updated, see the warnings above`
+-                            : "No packages were updated, see the warnings above"));
++                            ? `${updateSource} не обновлялись, см. выше`
++                            : "Никаких обновлений не было, см. предупреждения выше"));
+                     }
+                     else if (updatedPackages.length === 0) {
+-                        console.log(chalk.green(updateSource ? `${updateSource} is already up to date` : "Packages are already up to date"));
++                        console.log(chalk.green(updateSource ? `${updateSource} уже обновлено` : "Пакеты уже обновлены"));
+                     }
+                     else {
+                         const count = updatedPackages.length;
+-                        console.log(chalk.green(`Updated ${count} package${count === 1 ? "" : "s"}:`));
++                        console.log(chalk.green(`Обновлено ${count} package${count === 1 ? "" : "s"}:`));
+                         for (const message of updatedPackages) {
+                             console.log(`  ${message}`);
+@@ -1082,5 +1082,5 @@
+                     const managedInstallRoot = configuredSelfUpdateArgv ? undefined : getActiveManagedInstallRoot();
+                     if (managedInstallRoot && options.force) {
+-                        console.error(chalk.red(`Managed ${APP_NAME} installations do not support --force; rerun the installer to repair this installation.`));
++                        console.error(chalk.red(`управляемый ${APP_NAME} installations do not support --force; rerun the installer to repair this installation.`));
+                         process.exitCode = 1;
+                         return true;
+@@ -1099,20 +1099,20 @@
+                         }
+                         try {
+-                            console.log(chalk.dim(`Updating managed ${APP_NAME} installation...`));
++                            console.log(chalk.dim(`Обновление управляется ${APP_NAME} installation...`));
+                             await runManagedSelfUpdate(managedInstallRoot, selfUpdatePlan.version);
+                         }
+                         catch (error) {
+-                            const message = error instanceof Error ? error.message : "Unknown managed update error";
+-                            console.error(chalk.red(`Error: ${message}`));
++                            const message = error instanceof Error ? error.message : "Неизвестная ошибка управляемого обновления";
++                            console.error(chalk.red(`Ошибка: ${message}`));
+                             process.exitCode = 1;
+                             return true;
+                         }
+-                        console.log(chalk.green(`Updated ${APP_NAME} from ${VERSION} to ${selfUpdatePlan.version}`));
++                        console.log(chalk.green(`Обновлено ${APP_NAME} from ${VERSION} to ${selfUpdatePlan.version}`));
+                         return true;
+                     }
+                     const installMethod = detectInstallMethod();
+                     if (process.platform === "win32" && installMethod !== "npm" && installMethod !== "pnpm") {
+-                        console.error(chalk.red(`${APP_NAME} self-update on Windows is only supported for npm and pnpm installs.`));
+-                        console.error(chalk.dim(`Detected install method: ${installMethod}. Update ${APP_NAME} manually.`));
++                        console.error(chalk.red(`${APP_NAME} Самообновление в Windows поддерживается только для установки npm и pnpm.`));
++                        console.error(chalk.dim(`Обнаружен способ установки: ${installMethod}. Update ${APP_NAME} manually.`));
+                         process.exitCode = 1;
+                         return true;
+@@ -1139,6 +1139,6 @@
+                     }
+                     catch (error) {
+-                        const message = error instanceof Error ? error.message : "Unknown package command error";
+-                        console.error(chalk.red(`Error: ${message}`));
++                        const message = error instanceof Error ? error.message : "Неизвестная ошибка команды пакета";
++                        console.error(chalk.red(`Ошибка: ${message}`));
+                         if (installMethod === "pnpm") {
+                             printPnpmSelfUpdateMetadataHint();
+@@ -1151,5 +1151,5 @@
+                         restoreLauncherShebang(selfUpdatePlan.packageName, bunLauncherShebang);
+                     }
+-                    console.log(chalk.green(`Updated ${APP_NAME} from ${VERSION} to ${selfUpdatePlan.version}`));
++                    console.log(chalk.green(`Обновлено ${APP_NAME} from ${VERSION} to ${selfUpdatePlan.version}`));
+                     // The pi.dev installer migrates global npm installs to a managed install
+                     // that pins all dependencies. It does not migrate pnpm, yarn, or bun installs.
+@@ -1159,6 +1159,6 @@
+                             : "curl -fsSL https://pi.dev/install.sh | sh";
+                         console.log();
+-                        console.log(chalk.yellow(`This npm installation of ${APP_NAME} does not pin its dependencies.`));
+-                        console.log(chalk.yellow("Run the installer to migrate to a managed installation that does:"));
++                        console.log(chalk.yellow(`Это npm-установка ${APP_NAME} не закрепляет своих зависимостей.`));
++                        console.log(chalk.yellow("Запустите установщик, чтобы перейти на управляемую установку, которая:"));
+                         console.log();
+                         console.log(`  ${chalk.bold(installerCommand)}`);
+@@ -1170,6 +1170,6 @@
+     }
+     catch (error) {
+-        const message = error instanceof Error ? error.message : "Unknown package command error";
+-        console.error(chalk.red(`Error: ${message}`));
++        const message = error instanceof Error ? error.message : "Неизвестная ошибка команды пакета";
++        console.error(chalk.red(`Ошибка: ${message}`));
+         process.exitCode = 1;
+         return true;

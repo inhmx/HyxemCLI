@@ -1,0 +1,992 @@
+--- a/core/agent-session-runtime.js
++++ b/core/agent-session-runtime.js
+@@ -11,5 +11,5 @@
+     filePath;
+     constructor(filePath) {
+-        super(`File not found: ${filePath}`);
++        super(`Файл не найден: ${filePath}`);
+         this.name = "SessionImportFileNotFoundError";
+         this.filePath = filePath;
+@@ -210,5 +210,5 @@
+         const selectedEntry = this.session.sessionManager.getEntry(entryId);
+         if (!selectedEntry) {
+-            throw new Error("Invalid entry ID for forking");
++            throw new Error("Недействительный входной идентификатор для разветвления");
+         }
+         if (position === "at") {
+@@ -217,5 +217,5 @@
+         else {
+             if (selectedEntry.type !== "message" || selectedEntry.message.role !== "user") {
+-                throw new Error("Invalid entry ID for forking");
++                throw new Error("Недействительный входной идентификатор для разветвления");
+             }
+             targetLeafId = selectedEntry.parentId;
+@@ -226,5 +226,5 @@
+             const currentSessionFile = this.session.sessionFile;
+             if (!currentSessionFile) {
+-                throw new Error("Persisted session is missing a session file");
++                throw new Error("В промежуточном файле отсутствует файл сессии");
+             }
+             const sessionDir = this.session.sessionManager.getCustomSessionDir();
+@@ -243,5 +243,5 @@
+             }
+             if (!existsSync(currentSessionFile)) {
+-                throw new Error("This session has not been saved yet. Send a message before cloning or forking it.");
++                throw new Error("Эта сессия еще не была сохранена. Отправьте сообщение перед клонированием или разветвлением.");
+             }
+             // Keep the cwd the session runs in; it differs from the header's after "continue in current cwd".
+@@ -249,5 +249,5 @@
+             const forkedSessionPath = sessionManager.createBranchedSession(targetLeafId);
+             if (!forkedSessionPath) {
+-                throw new Error("Failed to create forked session");
++                throw new Error("Не удалось создать раздвоенную сессию");
+             }
+             await this.teardownCurrent("fork", sessionManager.getSessionFile());
+--- a/core/agent-session-services.js
++++ b/core/agent-session-services.js
+@@ -35,5 +35,5 @@
+         diagnostics.push({
+             type: "error",
+-            message: `Extension flag "--${name}" requires a value`,
++            message: `Extension flag "--${name}"требует значения`,
+         });
+     }
+@@ -41,5 +41,5 @@
+         diagnostics.push({
+             type: "error",
+-            message: `Unknown option${unknownFlags.length === 1 ? "" : "s"}: ${unknownFlags.map((name) => `--${name}`).join(", ")}`,
++            message: `Неизвестный вариант${unknownFlags.length === 1 ? "" : "s"}: ${unknownFlags.map((name) => `--${name}`).join(", ")}`,
+         });
+     }
+--- a/core/agent-session.js
++++ b/core/agent-session.js
+@@ -284,7 +284,7 @@
+         const isOAuth = this._modelRuntime.isUsingOAuth(model.provider);
+         if (isOAuth) {
+-            throw new Error(`Authentication failed for "${model.provider}". ` +
+-                `Credentials may have expired or network is unavailable. ` +
+-                `Run '/login ${model.provider}' to re-authenticate.`);
++            throw new Error(`Аутентификация не удалась "${model.provider}". ` +
++                `Удостоверения могут быть просрочены или сеть недоступна. ` +
++                `Run '/login ${model.provider}"для повторной аутентификации".`);
+         }
+         throw new Error(formatNoApiKeyFoundMessage(model.provider));
+@@ -444,5 +444,5 @@
+                 throw err;
+             }
+-            throw new Error(`Extension failed, blocking execution: ${String(err)}`);
++            throw new Error(`Продление не удалось, блокируя исполнение: ${String(err)}`);
+         }
+     }
+@@ -496,5 +496,5 @@
+                     return Promise.resolve({
+                         toolCall,
+-                        result: { content: [{ type: "text", text: "No assistant message issued this call" }], details: {} },
++                        result: { content: [{ type: "text", text: "Никакое помощное сообщение не выдавало этот призыв" }], details: {} },
+                         isError: true,
+                     });
+@@ -597,5 +597,5 @@
+                 extensionPath: "<boundary>",
+                 event: "turn_end",
+-                error: "turn_end could not resolve the persisted assistant entry ID",
++                error: "Turn_end не смог разрешить проблему с постоянным идентификатором ввода",
+             });
+             return false;
+@@ -707,5 +707,5 @@
+         const header = this.sessionManager.getHeader();
+         if (!header)
+-            throw new Error("Session header is missing");
++            throw new Error("Заголовок сеанса отсутствует");
+         const manager = SessionManager.inMemory(this._cwd, undefined, [header, ...this.sessionManager.getBranch()]);
+         this._applyBoundaryDrafts(manager, drafts);
+@@ -745,5 +745,5 @@
+             extensionPath: "<boundary>",
+             event,
+-            error: `${event} requested continuation without runnable model context`,
++            error: `${event} Продолжение без контекста модели`,
+         });
+     }
+@@ -964,5 +964,5 @@
+         const unresolvedProjectedTarget = targets.some((target, index) => targetIds[index] === undefined && this.agent.state.messages.includes(target));
+         if (unresolvedProjectedTarget) {
+-            throw new Error("Cannot persist recovery omission because a projected message has no source entry");
++            throw new Error("Не может сохраняться упущение восстановления, потому что проецируемое сообщение не имеет входа в источник");
+         }
+         for (const targetId of targetIds) {
+@@ -1789,5 +1789,5 @@
+         }
+         if (this._compactionAbortController !== undefined || this._branchSummaryAbortController !== undefined) {
+-            throw new Error("Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry.");
++            throw new Error("Не могу представить запрос, пока идет уплотнение. Подождите, пока уплотнение закончится и повторится.");
+         }
+         // Reserve the context through async input hooks and auth checks so tree navigation cannot
+@@ -1851,7 +1851,7 @@
+             const isOAuth = this._modelRuntime.isUsingOAuth(this.model.provider);
+             if (isOAuth) {
+-                throw new Error(`Authentication failed for "${this.model.provider}". ` +
+-                    `Credentials may have expired or network is unavailable. ` +
+-                    `Run '/login ${this.model.provider}' to re-authenticate.`);
++                throw new Error(`Аутентификация не удалась "${this.model.provider}". ` +
++                    `Удостоверения могут быть просрочены или сеть недоступна. ` +
++                    `Run '/login ${this.model.provider}"для повторной аутентификации".`);
+             }
+             throw new Error(formatNoApiKeyFoundMessage(this.model.provider));
+@@ -1861,5 +1861,5 @@
+     async _queuePrompt(text, images, options) {
+         if (!options?.streamingBehavior) {
+-            throw new Error("Agent is already processing. Specify streamingBehavior ('steer' or 'followUp') to queue the message.");
++            throw new Error("Агент уже обрабатывает. Укажите потоковое поведение ('steer' или 'followUp') для очереди в сообщение.");
+         }
+         if (options.streamingBehavior === "followUp") {
+@@ -1915,5 +1915,5 @@
+             const content = readFileSync(skill.filePath, "utf-8");
+             const body = stripFrontmatter(content).trim();
+-            const skillBlock = `<skill name="${skill.name}" location="${skill.filePath}">\nReferences are relative to ${skill.baseDir}.\n\n${body}\n</skill>`;
++            const skillBlock = `<skill name="${skill.name}" location="${skill.filePath}">\nСсылки относятся к ${skill.baseDir}.\n\n${body}\n</skill>`;
+             return args ? `${skillBlock}\n\n${args}` : skillBlock;
+         }
+@@ -2022,5 +2022,5 @@
+         const command = this._extensionRunner.getCommand(commandName);
+         if (command) {
+-            throw new Error(`Extension command "/${commandName}" cannot be queued. Use prompt() or execute the command when not streaming.`);
++            throw new Error(`Командующий расширением"${commandName}"не может быть поставлена в очередь. Используйте подсказку() или выполните команду, когда не транслируется поток.`);
+         }
+     }
+@@ -2204,5 +2204,5 @@
+     async setModel(model, options = {}) {
+         if (!(await this._modelRuntime.checkAuth(model.provider))) {
+-            throw new Error(`No API key for ${model.provider}/${model.id}`);
++            throw new Error(`Нет API-ключа для ${model.provider}/${model.id}`);
+         }
+         const previousModel = this.model;
+@@ -2436,7 +2436,7 @@
+                 const lastEntry = pathEntries[pathEntries.length - 1];
+                 if (lastEntry?.type === "compaction") {
+-                    throw new Error("Already compacted");
++                    throw new Error("Уже уплотнены");
+                 }
+-                throw new Error("Nothing to compact (session too small)");
++                throw new Error("Нечего делать (сессия слишком маленькая)");
+             }
+             let extensionCompaction;
+@@ -2453,5 +2453,5 @@
+                 if (result?.cancel) {
+                     cancelledByExtension = true;
+-                    throw new Error("Compaction cancelled");
++                    throw new Error("Комментарий отменен");
+                 }
+                 if (result?.compaction) {
+@@ -2483,5 +2483,5 @@
+             }
+             if (this._compactionAbortController.signal.aborted) {
+-                throw new Error("Compaction cancelled");
++                throw new Error("Комментарий отменен");
+             }
+             this.sessionManager.appendCompaction(summary, firstKeptEntryId, tokensBefore, details, fromExtension, usage);
+@@ -2522,5 +2522,5 @@
+             const message = error instanceof Error ? error.message : String(error);
+             const aborted = this._compactionAbortController.signal.aborted || cancelledByExtension;
+-            const errorMessage = aborted ? undefined : `Compaction failed: ${message}`;
++            const errorMessage = aborted ? undefined : `Компромисс не удался: ${message}`;
+             this._clearManualCompactionState();
+             this._emit({
+@@ -2635,6 +2635,6 @@
+             if (this._overflowRecoveryAttempted) {
+                 const errorMessage = contextOverflow
+-                    ? "Context overflow recovery failed after one compact-and-retry attempt. Try reducing context or switching to a larger-context model."
+-                    : "Truncated response recovery failed after one compact-and-retry attempt.";
++                    ? "Восстановление переполнения контекста не удалось после одной попытки с компактным и повторным использованием. Попробуйте уменьшить контекст или перейти к более крупной контекстной модели."
++                    : "Усеченное восстановление ответа не удалось после одной попытки с компактным и повторным использованием.";
+                 this._emit({
+                     type: "compaction_end",
+@@ -2743,5 +2743,5 @@
+                 if (extensionResult?.cancel) {
+                     cancelledByExtension = true;
+-                    throw new Error("Compaction cancelled");
++                    throw new Error("Комментарий отменен");
+                 }
+                 if (extensionResult?.compaction) {
+@@ -2805,5 +2805,5 @@
+         }
+         catch (error) {
+-            const message = error instanceof Error ? error.message : "compaction failed";
++            const message = error instanceof Error ? error.message : "неудавшийся уплотнительный";
+             const aborted = abortController?.signal.aborted === true || cancelledByExtension;
+             if (started) {
+@@ -2811,6 +2811,6 @@
+                     ? undefined
+                     : reason === "overflow"
+-                        ? `Context overflow recovery failed: ${message}`
+-                        : `Auto-compaction failed: ${message}`;
++                        ? `Восстановление переполнения контекста не удалось: ${message}`
++                        : `Автокомпакт не сработал: ${message}`;
+                 this._emit({
+                     type: "compaction_end",
+@@ -3193,8 +3193,8 @@
+     async reload(options) {
+         if (this.isStreaming) {
+-            throw new Error("Wait for the current response to finish before reloading.");
++            throw new Error("Дождитесь, пока текущий ответ закончится, прежде чем перезагрузить.");
+         }
+         if (this.isCompacting) {
+-            throw new Error("Wait for compaction to finish before reloading.");
++            throw new Error("Дождитесь, пока уплотнение закончится, прежде чем перезаряжать.");
+         }
+         const oldRunner = this._extensionRunner;
+@@ -3279,5 +3279,5 @@
+             success: false,
+             attempt,
+-            finalError: "Retry cancelled",
++            finalError: "Отменён возврат",
+         });
+     }
+@@ -3303,5 +3303,5 @@
+             maxAttempts: settings.maxRetries,
+             delayMs,
+-            errorMessage: message.errorMessage || "Unknown error",
++            errorMessage: message.errorMessage || "Неизвестная ошибка",
+         });
+         // Keep the failed attempt in raw history while durably omitting it from model projection.
+@@ -3460,13 +3460,13 @@
+     async navigateTree(targetId, options = {}) {
+         if (this.isStreaming || this._promptPreflightCount > 0) {
+-            throw new Error("Wait for the current response to finish before navigating the session tree.");
++            throw new Error("Дождитесь, пока текущий ответ закончится, прежде чем перейти к дереву сессии.");
+         }
+         if (this.isCompacting) {
+-            throw new Error("Wait for the current compaction or tree navigation to finish before navigating the session tree.");
++            throw new Error("Дождитесь завершения текущего уплотнения или навигации по дереву перед навигацией по дереву сессии.");
+         }
+         const oldLeafId = this.sessionManager.getLeafId();
+         const targetEntry = this.sessionManager.getEntry(targetId);
+         if (!targetEntry) {
+-            throw new Error(`Entry ${targetId} not found`);
++            throw new Error(`Entry ${targetId} не найдено`);
+         }
+         const { newLeafId, editorText } = resolveTreeNavigationTarget(targetEntry);
+@@ -3478,5 +3478,5 @@
+         // Model required for summarization
+         if (options.summarize && !this.model) {
+-            throw new Error("No model available for summarization");
++            throw new Error("Нет модели, доступной для обобщения");
+         }
+         // Collect entries to summarize (from old leaf to the common ancestor with the new leaf). A selected
+@@ -3759,5 +3759,5 @@
+         const model = this.model;
+         if (!model) {
+-            throw new Error("No model selected");
++            throw new Error("Не выбранная модель");
+         }
+         return generateBugReportSummary({
+--- a/core/auth-guidance.js
++++ b/core/auth-guidance.js
+@@ -4,5 +4,5 @@
+ export function getProviderLoginHelp() {
+     return [
+-        "Use /login to log into a provider via OAuth or API key. See:",
++        "Для входа через OAuth или ключ API используйте /login. Документация",
+         `  ${join(getDocsPath(), "providers.md")}`,
+         `  ${join(getDocsPath(), "models.md")}`,
+@@ -10,12 +10,12 @@
+ }
+ export function formatNoModelsAvailableMessage() {
+-    return `No models available. ${getProviderLoginHelp()}`;
++    return `Нет доступных моделей. ${getProviderLoginHelp()}`;
+ }
+ export function formatNoModelSelectedMessage() {
+-    return `No model selected.\n\n${getProviderLoginHelp()}\n\nThen use /model to select a model.`;
++    return `Модель не выбрана.\n\n${getProviderLoginHelp()}\n\nЗатем выберите модель через /model.`;
+ }
+ export function formatNoApiKeyFoundMessage(provider) {
+-    const providerDisplay = provider === UNKNOWN_PROVIDER ? "the selected model" : provider;
+-    return `No API key found for ${providerDisplay}.\n\n${getProviderLoginHelp()}`;
++    const providerDisplay = provider === UNKNOWN_PROVIDER ? "выбранной модели" : provider;
++    return `Не найден ключ API для ${providerDisplay}.\n\n${getProviderLoginHelp()}`;
+ }
+ //# sourceMappingURL=auth-guidance.js.map
+--- a/core/extensions/loader.js
++++ b/core/extensions/loader.js
+@@ -3,4 +3,5 @@
+  *
+  */
++import {ruCommands} from "../../extensions/ru-commands.js";
+ import * as fs from "node:fs";
+ import { createRequire } from "node:module";
+@@ -262,4 +263,5 @@
+                 sourceInfo: extension.sourceInfo,
+                 ...options,
++                ...(Object.hasOwn(ruCommands,name) ? {description:ruCommands[name]} : {}),
+             });
+         },
+--- a/core/extensions/runner.js
++++ b/core/extensions/runner.js
+@@ -159,5 +159,5 @@
+     getAllThemes: () => [],
+     getTheme: () => undefined,
+-    setTheme: (_theme) => ({ success: false, error: "UI not available" }),
++    setTheme: (_theme) => ({ success: false, error: "UI недоступен" }),
+     getToolsExpanded: () => false,
+     setToolsExpanded: () => { },
+@@ -367,4 +367,5 @@
+         return {
+             ...ui,
++            notify: (text,...args) => ui.notify(typeof text === "string" ? text.replace(/^Pi Voice installed · press (.+) or run \/voice-settings to set up$/, "Голосовой ввод · $1 или /voice-settings для настройки") : text,...args),
+             select: (title, options, opts) => this.withUIPrompt("select", title, () => ui.select(title, options, opts)),
+             confirm: (title, message, opts) => this.withUIPrompt("confirm", title, () => ui.confirm(title, message, opts)),
+@@ -469,13 +470,13 @@
+                 const builtInKeybinding = builtinKeybindings[normalizedKey];
+                 if (builtInKeybinding?.restrictOverride === true) {
+-                    addDiagnostic(`Extension shortcut '${key}' from ${shortcut.extensionPath} conflicts with built-in shortcut. Skipping.`, shortcut.extensionPath);
++                    addDiagnostic(`Расширение ярлыка${key}' from ${shortcut.extensionPath} Конфликты со встроенным ярлыком.`, shortcut.extensionPath);
+                     continue;
+                 }
+                 if (builtInKeybinding?.restrictOverride === false) {
+-                    addDiagnostic(`Extension shortcut conflict: '${key}' is built-in shortcut for ${builtInKeybinding.keybinding} and ${shortcut.extensionPath}. Using ${shortcut.extensionPath}.`, shortcut.extensionPath);
++                    addDiagnostic(`Конфликт с короткими границами:${key}Встроенный короткий путь для ${builtInKeybinding.keybinding} and ${shortcut.extensionPath}. Using ${shortcut.extensionPath}.`, shortcut.extensionPath);
+                 }
+                 const existingExtensionShortcut = extensionShortcuts.get(normalizedKey);
+                 if (existingExtensionShortcut) {
+-                    addDiagnostic(`Extension shortcut conflict: '${key}' registered by both ${existingExtensionShortcut.extensionPath} and ${shortcut.extensionPath}. Using ${shortcut.extensionPath}.`, shortcut.extensionPath);
++                    addDiagnostic(`Конфликт с короткими границами:${key}зарегистрированы обоими ${existingExtensionShortcut.extensionPath} and ${shortcut.extensionPath}. Using ${shortcut.extensionPath}.`, shortcut.extensionPath);
+                 }
+                 extensionShortcuts.set(normalizedKey, shortcut);
+@@ -521,5 +522,5 @@
+                 extensionPath: server.extensionPath,
+                 event: "register_mcp_server",
+-                error: `MCP server "${server.name}" is registered, but no loaded extension connects MCP servers; another extension may have replaced the built-in MCP support`,
++                error: `Сервер MCP${server.name}"зарегистрировано, но не загруженное расширение соединяет серверы MCP; другое расширение, возможно, заменило встроенную поддержку MCP`,
+             });
+         }
+@@ -726,5 +727,5 @@
+                             toolCall: { type: "toolCall", id: `${toolCallId}/0`, name, arguments: {} },
+                             result: {
+-                                content: [{ type: "text", text: "Nested tool calls are not available in this context" }],
++                                content: [{ type: "text", text: "Вложенные вызовы инструментов недоступны в этом контексте" }],
+                                 details: {},
+                             },
+@@ -810,5 +811,5 @@
+                         extensionPath: ext.path,
+                         event: baseEvent.type,
+-                        error: `Invalid boundary entries: ${err instanceof Error ? err.message : String(err)}`,
++                        error: `Недействительные граничные записи: ${err instanceof Error ? err.message : String(err)}`,
+                         stack: err instanceof Error ? err.stack : undefined,
+                     });
+@@ -892,5 +893,5 @@
+                             extensionPath: ext.path,
+                             event: "message_end",
+-                            error: "message_end handlers must return a message with the same role",
++                            error: "Обработчики message_end должны вернуть сообщение с той же ролью",
+                         });
+                         continue;
+@@ -1061,5 +1062,5 @@
+                             extensionPath: ext.path,
+                             event: "context_with_system",
+-                            error: "Handler removed the leading system message; the request has no prompt or initial tool declarations. Keep it at index 0 or replace a dropped prefix with getCurrentSystemMessage().",
++                            error: "Handler удалил ведущее системное сообщение; запрос не имеет ни быстрых, ни начальных деклараций инструмента.Сохранить его в индексе 0 или заменить упавший префикс getCurrentSystemMessage().",
+                         });
+                     }
+--- a/core/keybindings.js
++++ b/core/keybindings.js
+@@ -12,148 +12,148 @@
+ const windowsKeybindings = useWindowsKeybindings();
+ const APP_KEYBINDINGS = {
+-    "app.interrupt": { defaultKeys: "escape", description: "Cancel or abort" },
+-    "app.clear": { defaultKeys: "ctrl+c", description: "Clear editor" },
+-    "app.exit": { defaultKeys: "ctrl+d", description: "Exit when editor is empty" },
++    "app.interrupt": { defaultKeys: "escape", description: "Отменить или отменить" },
++    "app.clear": { defaultKeys: "ctrl+c", description: "Ясный редактор" },
++    "app.exit": { defaultKeys: "ctrl+d", description: "Выход, когда редактор пуст" },
+     "app.suspend": {
+         defaultKeys: process.platform === "win32" ? [] : "ctrl+z",
+-        description: "Suspend to background",
++        description: "Приостановить фон",
+     },
+     "app.thinking.cycle": {
+         defaultKeys: "shift+tab",
+-        description: "Cycle thinking level",
++        description: "Уровень мышления цикл",
+     },
+     "app.thinking.save": {
+         defaultKeys: "ctrl+s",
+-        description: "Save thinking level",
++        description: "Экономия уровня мышления",
+     },
+     "app.model.cycleForward": {
+         defaultKeys: "ctrl+p",
+-        description: "Cycle to next model",
++        description: "Цикл к следующей модели",
+     },
+     "app.model.cycleBackward": {
+         defaultKeys: windowsKeybindings ? "alt+p" : "shift+ctrl+p",
+-        description: "Cycle to previous model",
+-    },
+-    "app.model.select": { defaultKeys: "ctrl+l", description: "Open model selector" },
+-    "app.tools.expand": { defaultKeys: "ctrl+o", description: "Toggle tool output" },
++        description: "Цикл к предыдущей модели",
++    },
++    "app.model.select": { defaultKeys: "ctrl+l", description: "Селекционер открытой модели" },
++    "app.tools.expand": { defaultKeys: "ctrl+o", description: "Вывод инструмента Toggle" },
+     "app.thinking.toggle": {
+         defaultKeys: "ctrl+t",
+-        description: "Toggle thinking blocks",
++        description: "Переключаем мыслительные блоки",
+     },
+     "app.session.toggleNamedFilter": {
+         defaultKeys: "ctrl+n",
+-        description: "Toggle named session filter",
++        description: "Назван фильтр сеанса",
+     },
+     "app.editor.external": {
+         defaultKeys: "ctrl+g",
+-        description: "Open external editor",
++        description: "Открытый внешний редактор",
+     },
+     "app.message.copy": {
+         defaultKeys: "ctrl+x",
+-        description: "Copy selection or last assistant message",
++        description: "Выбор копии или последнее сообщение помощника",
+     },
+     "app.message.followUp": {
+         defaultKeys: windowsKeybindings ? "ctrl+q" : "alt+enter",
+-        description: "Queue follow-up message",
++        description: "Последующее сообщение о очереди",
+     },
+     "app.message.dequeue": {
+         defaultKeys: windowsKeybindings ? "alt+q" : "alt+up",
+-        description: "Restore queued messages",
++        description: "Восстановление очередей сообщений",
+     },
+     "app.clipboard.pasteImage": {
+         defaultKeys: windowsKeybindings ? ["alt+v", "ctrl+v"] : "ctrl+v",
+-        description: "Paste files on macOS, images, or text from clipboard",
+-    },
+-    "app.session.new": { defaultKeys: [], description: "Start a new session" },
+-    "app.session.tree": { defaultKeys: [], description: "Open session tree" },
+-    "app.session.fork": { defaultKeys: [], description: "Fork current session" },
+-    "app.session.resume": { defaultKeys: [], description: "Resume a session" },
++        description: "Вставить файлы на macOS, изображения или текст из буфера обмена",
++    },
++    "app.session.new": { defaultKeys: [], description: "Начать новый сеанс" },
++    "app.session.tree": { defaultKeys: [], description: "Открытое дерево сессии" },
++    "app.session.fork": { defaultKeys: [], description: "Вилка текущей сессии" },
++    "app.session.resume": { defaultKeys: [], description: "Возобновить сессию" },
+     "app.tree.foldOrUp": {
+         defaultKeys: process.platform === "darwin" ? ["alt+left", "ctrl+left"] : ["ctrl+left", "alt+left"],
+-        description: "Fold tree branch or move up",
++        description: "Сложить ветку дерева или двигаться вверх",
+     },
+     "app.tree.unfoldOrDown": {
+         defaultKeys: process.platform === "darwin" ? ["alt+right", "ctrl+right"] : ["ctrl+right", "alt+right"],
+-        description: "Unfold tree branch or move down",
++        description: "Развернуть ветку дерева или спуститься",
+     },
+     "app.tree.editLabel": {
+         defaultKeys: "shift+l",
+-        description: "Edit tree label",
++        description: "Редактировать этикетку дерева",
+     },
+     "app.tree.toggleLabelTimestamp": {
+         defaultKeys: "shift+t",
+-        description: "Toggle tree label timestamps",
++        description: "Временные метки для этикетки деревьев",
+     },
+     "app.session.togglePath": {
+         defaultKeys: "ctrl+p",
+-        description: "Toggle session path display",
++        description: "Отображение пути сеанса переключения",
+     },
+     "app.session.toggleSort": {
+         defaultKeys: "ctrl+s",
+-        description: "Toggle session sort mode",
++        description: "Режим сортировки сессии Toggle",
+     },
+     "app.session.rename": {
+         defaultKeys: "ctrl+r",
+-        description: "Rename session",
++        description: "Сессия переименования",
+     },
+     "app.session.delete": {
+         defaultKeys: "ctrl+d",
+-        description: "Delete session",
++        description: "Исключить сессию",
+     },
+     "app.session.deleteNoninvasive": {
+         defaultKeys: "ctrl+backspace",
+-        description: "Delete session when query is empty",
++        description: "Удалить сеанс, когда запрос пуст",
+     },
+     "app.models.save": {
+         defaultKeys: "ctrl+s",
+-        description: "Save model selection",
++        description: "Сохранить выбор модели",
+     },
+     "app.models.enableAll": {
+         defaultKeys: "ctrl+a",
+-        description: "Enable all models",
++        description: "Включите все модели",
+     },
+     "app.models.clearAll": {
+         defaultKeys: "ctrl+x",
+-        description: "Clear all models",
++        description: "Очистить все модели",
+     },
+     "app.models.toggleProvider": {
+         defaultKeys: "ctrl+p",
+-        description: "Toggle all models for provider",
++        description: "Переключаем все модели для провайдера",
+     },
+     "app.models.reorderUp": {
+         defaultKeys: "alt+up",
+-        description: "Move model up in order",
++        description: "Перемещайте модель в порядке",
+     },
+     "app.models.reorderDown": {
+         defaultKeys: "alt+down",
+-        description: "Move model down in order",
++        description: "Поставьте модель вниз по порядку",
+     },
+     "app.tree.filter.default": {
+         defaultKeys: "ctrl+d",
+-        description: "Tree filter: default view",
++        description: "Фильтр дерева: вид по умолчанию",
+     },
+     "app.tree.filter.noTools": {
+         defaultKeys: "ctrl+t",
+-        description: "Tree filter: hide tool results",
++        description: "Фильтр дерева: результаты скрытого инструмента",
+     },
+     "app.tree.filter.userOnly": {
+         defaultKeys: "ctrl+u",
+-        description: "Tree filter: user messages only",
++        description: "Фильтр дерева: только сообщения пользователей",
+     },
+     "app.tree.filter.labeledOnly": {
+         defaultKeys: "ctrl+l",
+-        description: "Tree filter: labeled entries only",
++        description: "Фильтр дерева: только маркированные записи",
+     },
+     "app.tree.filter.all": {
+         defaultKeys: "ctrl+a",
+-        description: "Tree filter: show all entries",
++        description: "Фильтр дерева: покажите все записи",
+     },
+     "app.tree.filter.cycleForward": {
+         defaultKeys: "ctrl+o",
+-        description: "Tree filter: cycle forward",
++        description: "Фильтр дерева: цикл вперед",
+     },
+     "app.tree.filter.cycleBackward": {
+         defaultKeys: "shift+ctrl+o",
+-        description: "Tree filter: cycle backward",
++        description: "Фильтр дерева: цикл назад",
+     },
+ };
+@@ -290,5 +290,5 @@
+         const parsed = JSON.parse(stripBom(readFileSync(path, "utf-8")));
+         if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+-            return { error: "expected a JSON object" };
++            return { error: "Предполагаемый объект JSON" };
+         }
+         return { config: parsed };
+@@ -328,5 +328,5 @@
+         const { config, error } = loadRawConfig(path);
+         if (error)
+-            return { bindings: {}, error: `Invalid keybindings file ${path}: ${error}` };
++            return { bindings: {}, error: `Недействительный файл Keybindings ${path}: ${error}` };
+         if (!config)
+             return { bindings: {} };
+--- a/core/model-resolver.js
++++ b/core/model-resolver.js
+@@ -143,5 +143,5 @@
+         ...inner,
+         thinkingLevel: undefined,
+-        warning: `Invalid thinking level "${suffix}" in pattern "${text}". Using default instead.`,
++        warning: `Недействительный уровень мышления"${suffix}"в виде рисунка"${text}Вместо этого используется дефолт.`,
+     };
+ }
+@@ -241,5 +241,5 @@
+         }
+     };
+-    const noMatch = (pattern) => diagnostics.push({ type: "warning", code: "no-match", message: `No models match pattern "${pattern}"`, pattern });
++    const noMatch = (pattern) => diagnostics.push({ type: "warning", code: "no-match", message: `Никаких моделей, соответствующих шаблону"${pattern}"`, pattern });
+     const ambiguous = (pattern, candidates) => {
+         const providers = [...new Set(candidates.map((m) => m.provider))].sort((a, b) => a.localeCompare(b));
+@@ -247,5 +247,5 @@
+             type: "warning",
+             code: "ambiguous",
+-            message: `Pattern "${pattern}" matches several providers: ${providers.join(", ")}. Use provider/id to choose one.`,
++            message: `Pattern "${pattern}"соответствует нескольким поставщикам: ${providers.join(", ")}. Укажите модель в формате provider/id.`,
+             pattern,
+         });
+@@ -331,5 +331,5 @@
+             model: undefined,
+             warning: undefined,
+-            error: `Unknown provider "${cliProvider}". Use --list-models to see available providers/models.`,
++            error: `Неизвестный поставщик"${cliProvider}". Use --list-models to see available providers/models.`,
+         };
+     }
+@@ -348,10 +348,10 @@
+             ? "--api-key does not choose a provider."
+             : result.usableCount === 0
+-                ? "No matching provider is authenticated."
+-                : "More than one matching provider is authenticated.";
++                ? "Ни один соответствующий провайдер не аутентифицирован."
++                : "Более одного поставщика услуг аутентифицируется.";
+         return {
+             model: undefined,
+             warning: undefined,
+-            error: `Model "${cliModel}" is ambiguous across providers: ${matches}. ${authHint} Use --provider or provider/model.`,
++            error: `Model "${cliModel}"в отношении поставщиков услуг существует неоднозначное мнение: ${matches}. ${authHint} Use --provider or provider/model.`,
+         };
+     }
+@@ -374,5 +374,5 @@
+         model: requestedThinking && requestedThinking !== "off" ? { ...fallbackModel, reasoning: true } : fallbackModel,
+         thinkingLevel: fallbackThinking,
+-        warning: `Model "${modelId}" not found for provider "${target.provider}". Using custom model id.`,
++        warning: `Model "${modelId}"Не найден для поставщика"${target.provider}Используя идентификатор модели.`,
+         error: undefined,
+     };
+@@ -430,7 +430,7 @@
+         const { aborted, errors } = await modelRuntime.refresh({ providers: [id], signal });
+         if (aborted)
+-            warnings.push(`The ${name} model catalog refresh timed out.`);
++            warnings.push(`The ${name} Модельный каталог обновлен.`);
+         else if (errors.has(id))
+-            warnings.push(`Could not refresh the ${name} model catalog.`);
++            warnings.push(`Не мог освежить ${name} Модельный каталог.`);
+     }
+     async function restore(provider, id) {
+@@ -447,5 +447,5 @@
+         model = await restore(previous.provider, previous.modelId);
+         if (!model)
+-            warnings.push(`Could not restore model ${previous.provider}/${previous.modelId}.`);
++            warnings.push(`Не удалось восстановить модель ${previous.provider}/${previous.modelId}.`);
+     }
+     if (!model && defaultProvider && defaultModelId)
+--- a/core/model-runtime.js
++++ b/core/model-runtime.js
+@@ -7,5 +7,4 @@
+ import { operationSignal, raceWithAbortSignal } from "../utils/abort.js";
+ import { AuthStorage as DefaultAuthStorage } from "./auth-storage.js";
+-import { PI_GOOGLE_AI_ULTRA_CLIENT } from "./client-identity.js";
+ import { ModelConfig } from "./model-config.js";
+ import { FileModelsStore, InMemoryCodingAgentModelsStore } from "./models-store.js";
+@@ -91,5 +90,4 @@
+         const providers = [
+             ...builtinProviderCatalog.builtinProviders(),
+-            builtinProviderCatalog.googleAiUltraProvider(PI_GOOGLE_AI_ULTRA_CLIENT),
+         ].map((provider) => {
+             if (provider.id === "radius")
+--- a/core/project-trust.js
++++ b/core/project-trust.js
+@@ -4,5 +4,5 @@
+ import { getProjectTrustOptions, hasTrustRequiringProjectResources, } from "./trust-manager.js";
+ function formatProjectTrustPrompt(cwd) {
+-    return `Trust project folder?\n${cwd}\n\nThis allows ${APP_NAME} to load ${CONFIG_DIR_NAME} settings and resources, install missing project packages, and execute project extensions.`;
++    return `Доверять папке проекта?\n${cwd}\n\nЭто позволит ${APP_NAME} загрузить настройки и ресурсы из ${CONFIG_DIR_NAME}, установить недостающие пакеты проекта и выполнить код его расширений.`;
+ }
+ async function selectProjectTrustOption(cwd, ctx) {
+--- a/core/resource-loader.js
++++ b/core/resource-loader.js
+@@ -50,5 +50,5 @@
+         warnings.push({
+             path: packageJsonPath,
+-            warning: `Host-provided extension packages must be declared in peerDependencies with a "*" range, not dependencies: ${hostDependencies.join(", ")}. Installed copies can bypass the extension loader and create duplicate runtime modules.`,
++            warning: `Предоставляемые хостами пакеты расширений должны быть объявлены в peerDependencies с диапазоном «*», а не в зависимости: ${hostDependencies.join(", ")}Установленные копии могут обойти погрузчик расширения и создать дубликаты модулей выполнения.`,
+         });
+     }
+@@ -58,11 +58,11 @@
+ function describePackageInstallFailure(failure) {
+     const hint = failure.scope === "temporary"
+-        ? "Check the source and try again."
++        ? "Проверьте источник и попробуйте еще раз."
+         : `Run "${APP_NAME} remove ${failure.source}${failure.scope === "project" ? " --local" : ""}" to remove it from settings.json.`;
+-    return `failed to install (${failure.message}). ${hint}`;
++    return `не удалось установить (${failure.message}). ${hint}`;
+ }
+ /** One-line startup warning for a package that could not be installed. */
+ export function formatPackageInstallWarning(failure) {
+-    return `Extension package "${failure.source}": ${describePackageInstallFailure(failure)}`;
++    return `Упаковка для продления"${failure.source}": ${describePackageInstallFailure(failure)}`;
+ }
+ function collectPackageInstallWarnings(...failures) {
+@@ -121,5 +121,5 @@
+         }
+         catch (error) {
+-            console.error(chalk.yellow(`Warning: Could not read ${description} file ${input}: ${error}`));
++            console.error(chalk.yellow(`Предупреждение: не читать ${description} file ${input}: ${error}`));
+             return input;
+         }
+@@ -142,5 +142,5 @@
+             }
+             catch (error) {
+-                console.error(chalk.yellow(`Warning: Could not read ${filePath}: ${error}`));
++                console.error(chalk.yellow(`Предупреждение: не читать ${filePath}: ${error}`));
+             }
+         }
+@@ -282,4 +282,5 @@
+         this.additionalPromptTemplatePaths = options.additionalPromptTemplatePaths ?? [];
+         this.additionalThemePaths = options.additionalThemePaths ?? [];
++        this.hyxemFast = options.hyxemFast === true;
+         this.noExtensions = options.noExtensions ?? false;
+         this.disabledBuiltinExtensions = new Set(options.disabledBuiltinExtensions);
+@@ -410,5 +411,5 @@
+         };
+         const getEnabledPaths = (resources) => getEnabledResources(resources).map((r) => r.path);
+-        const enabledExtensions = getEnabledPaths(resolvedPaths.extensions);
++        const enabledExtensions = getEnabledPaths(resolvedPaths.extensions).filter(x=>!this.hyxemFast || x.startsWith(BUILTIN_PATH_PREFIX));
+         const enabledSkillResources = getEnabledResources(resolvedPaths.skills);
+         const enabledPrompts = getEnabledPaths(resolvedPaths.prompts);
+@@ -439,5 +440,5 @@
+                 const resolved = this.resolveResourcePath(p);
+                 if (!existsSync(resolved)) {
+-                    extensionsResult.errors.push({ path: resolved, error: `Extension path does not exist: ${resolved}` });
++                    extensionsResult.errors.push({ path: resolved, error: `Пути расширения не существует: ${resolved}` });
+                 }
+             }
+@@ -454,5 +455,5 @@
+                 const resolved = this.resolveResourcePath(p);
+                 if (!existsSync(resolved) && !this.skillDiagnostics.some((d) => d.path === resolved)) {
+-                    this.skillDiagnostics.push({ type: "error", message: "Skill path does not exist", path: resolved });
++                    this.skillDiagnostics.push({ type: "error", message: "Пути мастерства не существует", path: resolved });
+                 }
+             }
+@@ -469,5 +470,5 @@
+                     this.promptDiagnostics.push({
+                         type: "error",
+-                        message: "Prompt template path does not exist",
++                        message: "Быстрый шаблонный путь не существует",
+                         path: resolved,
+                     });
+@@ -483,5 +484,5 @@
+             const resolved = this.resolveResourcePath(p);
+             if (!existsSync(resolved) && !this.themeDiagnostics.some((d) => d.path === resolved)) {
+-                this.themeDiagnostics.push({ type: "error", message: "Theme path does not exist", path: resolved });
++                this.themeDiagnostics.push({ type: "error", message: "Тематического пути не существует", path: resolved });
+             }
+         }
+@@ -497,5 +498,5 @@
+         this.agentsFiles = resolvedAgentsFiles.agentsFiles;
+         const systemPromptSource = this.systemPromptSource ?? this.discoverSystemPromptFile();
+-        const baseSystemPrompt = resolvePromptInput(systemPromptSource, "system prompt");
++        const baseSystemPrompt = resolvePromptInput(systemPromptSource, "Система быстрого");
+         this.systemPrompt = this.systemPromptOverride ? this.systemPromptOverride(baseSystemPrompt) : baseSystemPrompt;
+         this.systemPromptSourcePath =
+@@ -507,5 +508,5 @@
+         }
+         const baseAppend = appendSources
+-            .map((s) => resolvePromptInput(s, "append system prompt"))
++            .map((s) => resolvePromptInput(s, "Система Быстрый"))
+             .filter((s) => s !== undefined);
+         this.appendSystemPrompt = this.appendSystemPromptOverride
+@@ -522,5 +523,5 @@
+             temporary: true,
+         });
+-        const enabledExtensions = resolvedPaths.extensions.filter((r) => r.enabled).map((r) => r.path);
++        const enabledExtensions = resolvedPaths.extensions.filter((r) => r.enabled && !this.hyxemFast).map((r) => r.path);
+         const cliEnabledExtensions = cliExtensionPaths.extensions.filter((r) => r.enabled).map((r) => r.path);
+         // Built-in extensions wait for the final pass: project settings can disable them, and a loaded
+@@ -559,5 +560,5 @@
+             const builtin = this.builtinExtensions.get(path.slice(BUILTIN_PATH_PREFIX.length));
+             if (!builtin) {
+-                result.errors.push({ path, error: `Unknown built-in extension: ${path}` });
++                result.errors.push({ path, error: `Неизвестное встроенное расширение: ${path}` });
+                 continue;
+             }
+@@ -569,5 +570,5 @@
+             }
+             catch (error) {
+-                result.errors.push({ path, error: error instanceof Error ? error.message : "failed to load extension" });
++                result.errors.push({ path, error: error instanceof Error ? error.message : "Не удалось загрузить расширение" });
+             }
+         }
+@@ -835,5 +836,5 @@
+             const resolved = this.resolveResourcePath(p);
+             if (!existsSync(resolved)) {
+-                diagnostics.push({ type: "warning", message: "theme path does not exist", path: resolved });
++                diagnostics.push({ type: "warning", message: "Тематического пути не существует", path: resolved });
+                 continue;
+             }
+@@ -847,9 +848,9 @@
+                 }
+                 else {
+-                    diagnostics.push({ type: "warning", message: "theme path is not a json file", path: resolved });
++                    diagnostics.push({ type: "warning", message: "Тематический путь не является файлом json", path: resolved });
+                 }
+             }
+             catch (error) {
+-                const message = error instanceof Error ? error.message : "failed to read theme path";
++                const message = error instanceof Error ? error.message : "Не удалось прочесть тему";
+                 diagnostics.push({ type: "warning", message, path: resolved });
+             }
+@@ -883,5 +884,5 @@
+         }
+         catch (error) {
+-            const message = error instanceof Error ? error.message : "failed to read theme directory";
++            const message = error instanceof Error ? error.message : "Не удалось прочитать каталог темы";
+             diagnostics.push({ type: "warning", message, path: dir });
+         }
+@@ -892,5 +893,5 @@
+         }
+         catch (error) {
+-            const message = error instanceof Error ? error.message : "failed to load theme";
++            const message = error instanceof Error ? error.message : "Не удалось загрузить тему";
+             diagnostics.push({ type: "warning", message, path: filePath });
+         }
+@@ -910,5 +911,5 @@
+             }
+             catch (error) {
+-                const message = error instanceof Error ? error.message : "failed to load extension";
++                const message = error instanceof Error ? error.message : "Не удалось загрузить расширение";
+                 errors.push({ path: extensionPath, error: message });
+             }
+@@ -1007,5 +1008,5 @@
+                     conflicts.push({
+                         path: ext.path,
+-                        message: `Tool "${toolName}" conflicts with ${existingOwner}`,
++                        message: `Tool "${toolName}"конфликты с ${existingOwner}`,
+                     });
+                 }
+@@ -1020,5 +1021,5 @@
+                     conflicts.push({
+                         path: ext.path,
+-                        message: `Flag "--${flagName}" conflicts with ${existingOwner}`,
++                        message: `Flag "--${flagName}"конфликты с ${existingOwner}`,
+                     });
+                 }
+--- a/core/sdk.js
++++ b/core/sdk.js
+@@ -91,4 +91,7 @@
+     // model_change entries.
+     const sessionModel = getBranchSelection(sessionManager.getBranch(), (provider, modelId) => modelRuntime.getModel(provider, modelId));
++    if (sessionModel?.provider === "hyxem" && !modelRuntime.getModel("hyxem", sessionModel.modelId) && modelRuntime.getModel("HyxemAi", sessionModel.modelId)) {
++        sessionModel.provider = "HyxemAi";
++    }
+     if (!model) {
+         const result = await findInitialModel({
+--- a/core/slash-commands.js
++++ b/core/slash-commands.js
+@@ -1,28 +1,28 @@
+ import { APP_NAME } from "../config.js";
+ export const BUILTIN_SLASH_COMMANDS = [
+-    { name: "settings", description: "Open settings menu" },
+-    { name: "model", description: "Select model (opens selector UI)", argumentHint: "<provider/model>" },
+-    { name: "tree", description: "Navigate session tree (switch branches)" },
+-    { name: "thinking", description: "Set thinking level", argumentHint: "<level>" },
+-    { name: "scoped-models", description: "Enable/disable models for Ctrl+P cycling" },
+-    { name: "export", description: "Export session (HTML default, or specify path: .html/.jsonl)" },
+-    { name: "import", description: "Import a JSONL session, preserving its ID and working directory" },
+-    { name: "share", description: "Share session via a Radius artifact or a GitHub gist" },
+-    { name: "bug", description: "Report a bug to the Pi developers", argumentHint: "<description>" },
+-    { name: "copy", description: "Copy last agent message to clipboard" },
+-    { name: "name", description: "Set session display name" },
+-    { name: "session", description: "Show session info and stats" },
+-    { name: "changelog", description: "Show changelog entries" },
+-    { name: "hotkeys", description: "Show all keyboard shortcuts" },
+-    { name: "fork", description: "Create a new fork from a previous user message" },
+-    { name: "clone", description: "Duplicate the current session at the current position" },
+-    { name: "trust", description: "Save project trust decision for future sessions" },
+-    { name: "login", description: "Configure provider authentication", argumentHint: "<provider>" },
+-    { name: "logout", description: "Remove provider authentication" },
+-    { name: "new", description: "Start a new session" },
+-    { name: "compact", description: "Manually compact the session context" },
+-    { name: "resume", description: "Resume another session" },
+-    { name: "reload", description: "Reload keybindings, extensions, skills, prompts, themes, and context files" },
+-    { name: "quit", description: `Quit ${APP_NAME}` },
++    { name: "settings", description: "Открыть настройки" },
++    { name: "model", description: "Выбрать модель из списка", argumentHint: "<provider/model>" },
++    { name: "tree", description: "Открыть дерево сеанса и сменить ветку" },
++    { name: "thinking", description: "Задать глубину рассуждений", argumentHint: "<level>" },
++    { name: "scoped-models", description: "Настроить список моделей для Ctrl+P" },
++    { name: "export", description: "Экспортировать сеанс в HTML или JSONL" },
++    { name: "import", description: "Импортировать сеанс JSONL с его ID и рабочей папкой" },
++    { name: "share", description: "Поделиться сеансом через Radius или GitHub Gist" },
++    { name: "bug", description: "Отправить отчёт об ошибке разработчикам исходного проекта", argumentHint: "<description>" },
++    { name: "copy", description: "Скопировать последний ответ в буфер обмена" },
++    { name: "name", description: "Задать имя сеанса" },
++    { name: "session", description: "Показать сведения и статистику сеанса" },
++    { name: "changelog", description: "Показать список изменений" },
++    { name: "hotkeys", description: "Показать все сочетания клавиш" },
++    { name: "fork", description: "Создать ветку с одного из предыдущих сообщений" },
++    { name: "clone", description: "Создать копию сеанса до текущей позиции" },
++    { name: "trust", description: "Сохранить решение о доверии к проекту" },
++    { name: "login", description: "Настроить вход у провайдера", argumentHint: "<provider>" },
++    { name: "logout", description: "Удалить данные входа провайдера" },
++    { name: "new", description: "Начать новый сеанс" },
++    { name: "compact", description: "Сжать контекст сеанса вручную" },
++    { name: "resume", description: "Продолжить другой сеанс" },
++    { name: "reload", description: "Перезагрузить клавиши, расширения, навыки, подсказки, темы и контекст" },
++    { name: "quit", description: `Выйти из ${APP_NAME}` },
+ ];
+ //# sourceMappingURL=slash-commands.js.map
+--- a/core/system-prompt.js
++++ b/core/system-prompt.js
+@@ -91,9 +91,9 @@
+         promptSections.tools = `${tools}\n\nAdditional tools may be available.`;
+         promptSections.rules = buildRules(declaredTools, toolGuidelines, promptGuidelines);
+-        promptSections.docs = `Pi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):
++        promptSections.docs = `HyxemCLI documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):
+ - Main documentation: ${getReadmePath()}
+ - Additional docs: ${getDocsPath()}
+ - Examples: ${getExamplesPath()} (extensions, custom tools, SDK)
+-- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory
++- When reading HyxemCLI docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory
+ - When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)
+ - Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.`;
+--- a/core/trust-manager.js
++++ b/core/trust-manager.js
+@@ -47,10 +47,10 @@
+     const trustPath = normalizeCwd(cwd);
+     const trustOptions = [
+-        { label: "Trust", trusted: true, updates: [{ path: trustPath, decision: true }], savedPath: trustPath },
++        { label: "Доверять", trusted: true, updates: [{ path: trustPath, decision: true }], savedPath: trustPath },
+     ];
+     const parentPath = getProjectTrustParentPath(cwd);
+     if (parentPath !== undefined) {
+         trustOptions.push({
+-            label: `Trust parent folder (${parentPath})`,
++            label: `Доверять родительской папке (${parentPath})`,
+             trusted: true,
+             updates: [
+@@ -62,8 +62,8 @@
+     }
+     if (options?.includeSessionOnly) {
+-        trustOptions.push({ label: "Trust (this session only)", trusted: true, updates: [] });
++        trustOptions.push({ label: "Доверять только в этом сеансе", trusted: true, updates: [] });
+     }
+     trustOptions.push({
+-        label: "Do not trust",
++        label: "Не доверять",
+         trusted: false,
+         updates: [{ path: trustPath, decision: false }],
+@@ -71,5 +71,5 @@
+     });
+     if (options?.includeSessionOnly) {
+-        trustOptions.push({ label: "Do not trust (this session only)", trusted: false, updates: [] });
++        trustOptions.push({ label: "Не доверять только в этом сеансе", trusted: false, updates: [] });
+     }
+     return trustOptions;
+@@ -85,13 +85,13 @@
+     catch (error) {
+         const message = error instanceof Error ? error.message : String(error);
+-        throw new Error(`Failed to read trust store ${path}: ${message}`);
++        throw new Error(`Не удалось прочитать Trust Store ${path}: ${message}`);
+     }
+     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+-        throw new Error(`Invalid trust store ${path}: expected an object`);
++        throw new Error(`Недействительный магазин доверия ${path}Ожидаемый объект`);
+     }
+     const data = {};
+     for (const [key, value] of Object.entries(parsed)) {
+         if (value !== true && value !== false && value !== null) {
+-            throw new Error(`Invalid trust store ${path}: value for ${JSON.stringify(key)} must be true, false, or null`);
++            throw new Error(`Недействительный магазин доверия ${path}: значение для ${JSON.stringify(key)} должны быть истинными, ложными или нулевыми`);
+         }
+         data[key] = value;
+@@ -137,5 +137,5 @@
+         throw lastError;
+     }
+-    throw new Error("Failed to acquire trust store lock");
++    throw new Error("Не удалось приобрести замок в магазине доверия");
+ }
+ function withTrustFileLock(path, fn) {
