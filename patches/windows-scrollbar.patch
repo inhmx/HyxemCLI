@@ -1,0 +1,15 @@
+--- a/modes/interactive/tui-renderer.js
++++ b/modes/interactive/tui-renderer.js
+@@ -4,5 +4,11 @@
+ import { keyDisplayText } from "./components/keybinding-hints.js";
+ import { theme } from "./theme/theme.js";
++// Keep the right edge clear of the Windows overlay scrollbar on every resize.
++class HyxemTerminal extends ProcessTerminal {
++    get columns() {
++        return Math.max(1, super.columns - (process.platform === "win32" ? 2 : 0));
++    }
++}
+ export function createInteractiveTui(options) {
+-    const terminal = options.terminal ?? new ProcessTerminal();
++    const terminal = options.terminal ?? new HyxemTerminal();
+     if (options.tuiMode === "fullscreen") {

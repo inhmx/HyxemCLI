@@ -32,3 +32,19 @@ test('Расход учитывает только ответы в текуще�
  assert.match(message,/Ввод\s+6\s+Вывод\s+8/)
  assert.match(message,/25%/)
 })
+
+test('Отступ справа при изменении ширины терминала', async t=>{
+ const {createInteractiveTui}=await import('../build/cli/dist/modes/interactive/tui-renderer.js')
+ const original=Object.getOwnPropertyDescriptor(process.stdout,'columns')
+ t.after(()=>{
+  if(original)Object.defineProperty(process.stdout,'columns',original)
+  else delete process.stdout.columns
+ })
+ for(const tuiMode of ['regular','fullscreen']){
+  const ui=createInteractiveTui({tuiMode})
+  for(const width of [80,160,40,1,100]){
+   Object.defineProperty(process.stdout,'columns',{value:width,configurable:true})
+   assert.equal(ui.terminal.columns,process.platform==='win32'?Math.max(1,width-2):width)
+  }
+ }
+})
