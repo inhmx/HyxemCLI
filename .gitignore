@@ -1,0 +1,16 @@
+node_modules/
+build/
+out/
+.env*
+*.exe
+*.zip
+*.tgz
+*.log
+.pi/
+auth.json
+models.json
+settings.json
+hyxem-preferences.json
+hyxem-release.json
+sessions/
+tests/hub-test-*/
