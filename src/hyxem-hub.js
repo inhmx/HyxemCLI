@@ -1,3 +1,4 @@
+import {background} from './hyxem-background.js'
 import fs from 'node:fs'
 import path from 'node:path'
 import {randomUUID,createHash} from 'node:crypto'
@@ -159,6 +160,7 @@ async function checkpoint(ctx,restore){
  }
 }
 export default function hub(pi){
+ background(pi)
  const dir=getAgentDir(),prefs=path.join(dir,'hyxem-preferences.json')
  const preferences=()=>{
   const p=read(prefs)

@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import {execFileSync} from 'node:child_process'
 import path from 'node:path'
 import {applyPatch, parsePatch} from 'diff'
 import {fileURLToPath} from 'node:url'
@@ -25,11 +26,18 @@ for(const [file,out] of Object.entries({
  'hyxem-setup.js':'hyxem-setup.js','hyxem-provider.json':'hyxem-provider.json',
  'SKILL.md':'skills/ten-out-of-ten/SKILL.md','cli.js':'cli.js',
  'hyxem-hub.js':'extensions/hyxem-hub.js','ru-commands.js':'extensions/ru-commands.js',
+ 'hyxem-background.js':'extensions/hyxem-background.js',
  'maintenance.js':'extensions/maintenance.js','client-identity.js':'core/client-identity.js'
 })){
  const target=dest+'/dist/'+out
  fs.mkdirSync(path.dirname(target),{recursive:true})
  fs.copyFileSync('src/'+file,target)
+}
+if(process.platform==='win32'){
+ const compiler=path.join(process.env.SystemRoot,'Microsoft.NET','Framework64','v4.0.30319','csc.exe')
+ execFileSync(compiler,['/nologo','/target:exe','/platform:x64','/codepage:65001',
+  '/out:'+path.resolve(dest,'dist/extensions/HyxemKeepAwake.exe'),path.resolve('windows/HyxemKeepAwake.cs')],
+  {windowsHide:true,stdio:'inherit'})
 }
 meta.piConfig.name='HyxemCLI'
 Object.assign(meta,{name:'@earendil-works/hyxemcli-coding-agent',private:true,bin:{hyxemcli:'dist/cli.js'},version:project.version,description:project.description,repository:'https://github.com/inhmx/HyxemCLI',author:'HyxemCLI contributors, based on Pi by Mario Zechner'})
