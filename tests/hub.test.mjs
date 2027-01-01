@@ -83,6 +83,13 @@ try{
  await cmd('auto-model','on')
  start()
  const event={systemPromptOptions:{appendSystemPrompt:'prior'}}
+ const forced={hyxemSkillNames:['agent-browser','test-skill'],systemPromptOptions:{forceSystemPrompt:'external',skills:[]}}
+ events.before_agent_start(forced,ctx)
+ assert.match(forced.systemPromptOptions.forceSystemPrompt,/external.*agent-browser, test-skill/s)
+ const hidden={systemPromptOptions:{skills:[{name:'manual-only',disableModelInvocation:true},{name:'public-skill'}]}}
+ events.before_agent_start(hidden,ctx)
+ assert.match(hidden.systemPromptOptions.appendSystemPrompt,/public-skill/)
+ assert.doesNotMatch(hidden.systemPromptOptions.appendSystemPrompt,/manual-only/)
  events.before_agent_start(event,ctx)
  assert.match(event.systemPromptOptions.appendSystemPrompt,/prior.*Краткие ответы/s)
  choice=-1;await cmd('auto-model','',null)

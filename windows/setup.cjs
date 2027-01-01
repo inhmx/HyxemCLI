@@ -97,7 +97,7 @@ function migrate(cfg, last, dest) {
     })) cfg.packages.push(item)
   })
   cfg.defaultTools ??= ['+tool_search']
-  if (!cfg.lastChangelogVersion || ['1.12.0', '1.13.0'].includes(cfg.lastChangelogVersion)) cfg.lastChangelogVersion = '1.13.1'
+  if (!cfg.lastChangelogVersion || ['1.12.0', '1.13.0', '1.13.1'].includes(cfg.lastChangelogVersion)) cfg.lastChangelogVersion = '1.13.2'
 }
 
 const same = (left, right) => left === right || (Buffer.isBuffer(left) && Buffer.isBuffer(right) && left.equals(right))
@@ -171,6 +171,14 @@ function configure() {
   const prefix = root => '@echo off\r\nsetlocal DisableDelayedExpansion\r\nset "HX=%~dp0' +
     p.relative(bin, root) + '"\r\nset "PATH=%HX%;%PATH%"\r\n'
   const finish = '\r\nexit /b %errorlevel%\r\n'
+  const browser = p.join(bin, 'agent-browser.cmd')
+  const previousBrowser = bytes(browser)
+  const marker = 'rem HyxemCLI managed browser'
+  const browserRoot = p.join(dest, 'node_modules')
+  const executable = '@agent-browser\\cli-win32-x64-msvc\\bin\\agent-browser.exe'
+  if ((!previousBrowser || previousBrowser.toString().includes(marker)) && fs.existsSync(p.join(browserRoot, executable))) {
+    set(browser, prefix(dest) + marker + '\r\nset "AGENT_BROWSER_SKILLS_DIR=%HX%\\node_modules\\agent-browser\\skill-data"\r\n"%HX%\\node_modules\\' + executable + '" %*' + finish, previousBrowser)
+  }
   const launcher = p.join(bin, 'hyxemcli.cmd')
   const oldLauncher = bytes(launcher)
   if (oldLauncher && mode === 'install') {

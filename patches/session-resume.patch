@@ -1,0 +1,12 @@
+--- a/main.js
++++ b/main.js
+@@ -617,4 +617,9 @@
+         (envSessionDir ? expandTildePath(envSessionDir) : undefined) ??
+         startupSettingsManager.getSessionDir();
++    // A plain interactive launch reopens the most recent session of this project.
++    if (appMode === "interactive" && !parsed.noSession && !parsed.session && !parsed.sessionId &&
++        !parsed.resume && !parsed.fork && !parsed.continue && parsed.name === undefined &&
++        !parsed.messages.length && !parsed.fileArgs.length && !parsed.help && parsed.listModels === undefined)
++        parsed.continue = true;
+     let sessionManager = await createSessionManager(parsed, cwd, sessionDir, startupSettingsManager);
+     const missingSessionCwdIssue = getMissingSessionCwdIssue(sessionManager, cwd);

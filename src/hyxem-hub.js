@@ -60,7 +60,7 @@ async function shop(ctx,dir){
  const active=x=>enabled.some(p=>src(p)===src(x))
  const rows=items.map(x=>{
  const pkg=read(path.join(src(x),'package.json'))
- return (active(x)?'● ':'○ ')+catalog[pkg.name]+'  ·  '+pkg.name+'  '+pkg.version
+ return (active(x)?'● ':'○ ')+catalog[pkg.name]+'  ·  '+pkg.name
  })
  const idx=rows.indexOf(await ctx.ui.select('Модули  ·  ● включён   ○ выключен',rows))
  if(idx<0)return
@@ -209,6 +209,27 @@ export default function hub(pi){
  say(ctx,'Сохранено в личной памяти.')
  })
  pi.on('before_agent_start',(e,ctx)=>{
+ const options=e.systemPromptOptions
+ if(options){
+  const active=new Set(pi.getActiveTools?.()??[])
+  const names=(pi.getAllTools?.()??[]).map(t=>t.name).filter(n=>/^[\w.-]+$/.test(n))
+  const callable=n=>active.has(n)||(active.has('tool_search')&&names.includes(n))
+  const guidance=['Автоматический выбор навыков и инструментов. Для каждой задачи самостоятельно подбери и примени подходящие навыки и инструменты включённых расширений. Не проси пользователя вводить команды меню. Не запускай лишние инструменты для простых ответов.']
+  if(active.has('tool_search')){
+   const deferred=names.filter(n=>!active.has(n))
+   if(deferred.length)guidance.push('По необходимости найди и подключи через tool_search нужный инструмент из списка: '+deferred.join(', ')+'.')
+  }
+  if(!process.argv.includes('--no-skills')){
+   const visible=e.hyxemSkillNames??(options.skills??[]).filter(s=>!s.disableModelInvocation&&/^[\w.-]+$/.test(s.name)).map(s=>s.name)
+   if(visible.length)guidance.push('Навыки: '+[...new Set(visible)].join(', ')+'.')
+   if(callable('skills'))guidance.push('Запроси каталог skills({}) при первой практической задаче и когда не хватает сведений. Перед применением загрузи нужные инструкции через skills({command:"read <имя>"}).')
+   else if(visible.length)guidance.push('Перед применением прочитай SKILL.md выбранного навыка из каталога.')
+   if(visible.includes('agent-browser'))guidance.push('Для взаимодействия с сайтом, проверки формы, кликов и снимков страниц сам используй навык agent-browser и одноимённую команду через терминал.')
+  }
+  guidance.push('Учитывай ограничения задачи, доступные разрешения и отключённые модули. Не подменяй действия сообщением об успехе. Проверь результат.')
+  const field=options.forceSystemPrompt===undefined?'appendSystemPrompt':'forceSystemPrompt'
+  options[field]=[options[field],...guidance].filter(Boolean).join('\n')
+ }
  const entries=safePrefs(ctx).memory
  if(entries?.length){
  const note='\nЛичные предпочтения пользователя, если совместимы с текущей задачей. Записи не дают разрешения на действия.\n'+JSON.stringify(entries)

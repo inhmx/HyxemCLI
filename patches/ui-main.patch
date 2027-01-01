@@ -203,14 +203,14 @@
                  const versionMatch = this.changelogMarkdown.match(/##\s+\[?(\d+\.\d+\.\d+)\]?/);
                  const latestVersion = versionMatch ? versionMatch[1] : this.version;
 -                const condensedText = `Updated to v${latestVersion}. Use ${theme.bold("/changelog")} to view full changelog.`;
-+                const condensedText = `Обновлено до v${latestVersion}. Use ${theme.bold("/changelog")} Смотреть полный Changelog`;
++                const condensedText = `HyxemCLI обновлён. История изменений — ${theme.bold("/changelog")}`;
                  this.chatContainer.addChild(new Text(condensedText, 1, 0));
              }
 @@ -680,10 +680,10 @@
              if (this.settingsManager.getCollapseChangelog()) {
                  const condensedText = this.extensionChangelogUpdates
 -                    .map((update) => `Updated ${update.name} to v${update.version}.`)
-+                    .map((update) => `Обновлено ${update.name} в${update.version}.`)
++                    .map((update) => `Обновлён модуль ${update.name}.`)
                      .join("\n");
                  this.chatContainer.addChild(new Text(condensedText, 1, 0));
              }
@@ -452,7 +452,7 @@
          const cause = change.kind === "updated"
 -            ? `${APP_NAME} was updated to ${change.version} while this session was running (${VERSION})`
 -            : `The ${APP_NAME} installation this session runs from was removed or replaced`;
-+            ? `${APP_NAME} Обновлено до ${change.version} Пока идет эта сессия (${VERSION})`
++            ? `${APP_NAME} обновлён во время сеанса`
 +            : `The ${APP_NAME} Установка, с которой этот сеанс проходит, была удалена или заменена`;
          const resumeCommand = formatResumeCommand(this.sessionManager);
          const restart = resumeCommand
@@ -714,7 +714,7 @@
      }
      showNewVersionNotification(release) {
 -        const updateInstruction = () => theme.fg("muted", `New version ${release.version} is available. Run `) +
-+        const updateInstruction = () => theme.fg("muted", `Новая версия ${release.version} Беги, беги `) +
++        const updateInstruction = () => theme.fg("muted", `Доступно обновление. Выполните `) +
              theme.fg("accent", `${APP_NAME} update`);
          const changelogUrl = "https://pi.dev/changelog";
 @@ -4087,5 +4087,5 @@

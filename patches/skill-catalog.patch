@@ -1,0 +1,12 @@
+--- a/core/extensions/runner.js
++++ b/core/extensions/runner.js
+@@ -1136,3 +1136,4 @@
+     async emitBeforeAgentStart(trigger, systemPromptOptions) {
+         const currentOptions = normalizeBuildSystemPromptOptions(systemPromptOptions);
++        const hyxemSkillNames = Object.freeze((currentOptions.skills ?? []).filter(s => !s.disableModelInvocation && /^[\w.-]+$/.test(s.name)).map(s => s.name));
+         const renderCurrentSystemPrompt = () => buildSystemPrompt(currentOptions);
+@@ -1153,3 +1154,4 @@
+                         },
++                        hyxemSkillNames,
+                         systemPromptOptions: currentOptions,
+                     };

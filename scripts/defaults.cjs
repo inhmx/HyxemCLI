@@ -13,7 +13,7 @@ add('skills/'+name+'/SKILL.md','---\nname: '+name+'\ndescription: '+JSON.stringi
 }
 const orig=n=>body(read('skills/'+n+'/SKILL.md'))
 for(const [n,d] of Object.entries({
-'agent-browser':'Автоматизация интерфейса браузера для проверки веб-приложений',
+'agent-browser':'Открыть сайт, нажать кнопки, заполнить формы, проверить веб-приложение или сделать снимок страницы',
 'api-test-suite-generator':'Тесты API по спецификации OpenAPI',
 'content-scraper':'Сбор открытых структурированных данных с сайтов',
 'binary-diff':'Сопоставление символов в версиях собственной программы',
@@ -23,7 +23,7 @@ for(const [n,d] of Object.entries({
 'reverse-engineering-rust-malware':'Статический анализ подозрительных программ на Rust для защиты'
 })){
 let t=orig(n).replace(/## ACTION REQUIRED[\s\S]*?\n## /,'## ').split(/## (?:按需自举|Offensive use|Related|任务完成自检|References)/)[0]
-if(n==='agent-browser')t='Проверь наличие agent-browser. При его отсутствии используй доступный браузерный инструмент для проверки пользовательского сценария. Не устанавливай программы без запроса.\n\n'+t.split('## Specialized skills')[0].replace(/^Install:.*$/m,'')
+if(n==='agent-browser')t=fs.readFileSync('src/agent-browser.md','utf8').trim()
 if(n==='content-scraper')t+='\nСначала проверь доступность источника и правила публикации. Выведи образец записей, устрани дубликаты и укажи пропуски.'
 if(n.includes('malware'))t='Работай только с локальными данными для защитного анализа. Не запускай образцы и не передавай их сторонним сервисам.\n\n'+t
 skill(n,d,t)

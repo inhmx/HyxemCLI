@@ -1,6 +1,20 @@
 #!/usr/bin/env node
-import {enableCompileCache,flushCompileCache} from 'node:module'
+import {enableCompileCache,flushCompileCache,createRequire} from 'node:module'
+import {existsSync} from 'node:fs'
+import {join} from 'node:path'
 enableCompileCache()
+if(process.platform==='win32'){
+ const modules=(createRequire(import.meta.url).resolve.paths('agent-browser')??[]).filter(root=>root.endsWith('node_modules'))
+ for(const root of modules){
+  const bin=join(root,'@agent-browser','cli-win32-x64-msvc','bin')
+  const guides=join(root,'agent-browser','skill-data')
+  if(existsSync(join(bin,'agent-browser.exe'))&&existsSync(join(guides,'core','SKILL.md'))){
+   process.env.PATH=bin+';'+(process.env.PATH||'')
+   process.env.AGENT_BROWSER_SKILLS_DIR=guides
+   break
+  }
+ }
+}
 process.env.PI_SKIP_VERSION_CHECK='1'
 const {setupCli}=await import('./cli/setup.js')
 setupCli()
