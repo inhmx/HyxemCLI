@@ -1,4 +1,4 @@
-import {visibleWidth,truncateToWidth} from '@earendil-works/pi-tui'
+const {visibleWidth,truncateToWidth}=await import(new URL('utils.js',import.meta.resolve('@earendil-works/pi-tui')))
 
 export function loadingScreen(out,{motion,accent,logo}){
  const reset='\x1b[0m'

@@ -5,6 +5,7 @@ import {applyPatch, parsePatch} from 'diff'
 import {fileURLToPath} from 'node:url'
 import {applyVisual} from './visual.mjs'
 import {applyRetries} from './retries.mjs'
+import {accelerate} from './fast.mjs'
 
 process.chdir(fileURLToPath(new URL('../',import.meta.url)))
 const base='node_modules/@earendil-works/pi-coding-agent'
@@ -27,7 +28,7 @@ for(const name of fs.readdirSync('patches').filter(x=>x.endsWith('.patch')).sort
 for(const [file,out] of Object.entries({
  'hyxem-setup.js':'hyxem-setup.js','hyxem-provider.json':'hyxem-provider.json',
  ...Object.fromEntries(['jobs','indexer','insight','polish'].map(n=>[n+'.js','extensions/'+n+'.js'])),
- 'SKILL.md':'skills/ten-out-of-ten/SKILL.md','cli.js':'cli.js','loading.js':'loading.js','control.js':'extensions/control.js',
+ 'SKILL.md':'skills/ten-out-of-ten/SKILL.md','cli.js':'cli.js','loading.js':'loading.js','control.js':'extensions/control.js','relay.js':'relay.js',
  'hyxem-hub.js':'extensions/hyxem-hub.js','ru-commands.js':'extensions/ru-commands.js',
  'hyxem-background.js':'extensions/hyxem-background.js',
  ...Object.fromEntries(['suite','desktop','pilot','telegram','studio','project','workbench','undo'].map(n=>[n+'.js','extensions/'+n+'.js'])),
@@ -101,5 +102,6 @@ fs.writeFileSync(dest+'/package.json',JSON.stringify(meta,null,2)+'\n')
 fs.copyFileSync('LICENSE',dest+'/HYXEM-LICENSE')
 fs.copyFileSync('PI-LICENSE',dest+'/PI-LICENSE')
 if(fs.existsSync('README.md'))fs.copyFileSync('README.md',dest+'/README.md')
+accelerate(dest)
 console.log('HyxemCLI '+meta.version+' · '+dest+'/dist/cli.js')
 

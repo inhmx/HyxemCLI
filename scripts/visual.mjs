@@ -36,6 +36,10 @@ export function applyVisual(dest) {
     ['    render(width) {','    render(width) { return compactTool(this,width,()=>this.hxRender(width)); }\n    hxRender(width) {'],
   ])
   edit('interactive-mode', 'HyxemHeader, notice, trackSpeed, layout, menuOverlay', [
+    ['this.isInitialized = true;', 'this.isInitialized = true;\n        globalThis.hxRelay?.ready(this.editor);'],
+    ...['showExtensionSelector(title, options, opts)', 'showExtensionInput(title, placeholder, opts)'].map(signature=>[
+      signature+' {',signature+' {\n        if(globalThis.hxRelay) opts={...opts,signal:AbortSignal.any([globalThis.hxRelay.signal,opts?.signal].filter(Boolean))};'
+    ]),
     ['case "turn_start":','case "turn_start":\n                trackSpeed(this.footer,event);'],
     ['case "agent_start":','case "agent_start":\n                trackSpeed(this.footer,event);'],
     ['case "message_update":','case "message_update":\n                trackSpeed(this.footer,event);'],

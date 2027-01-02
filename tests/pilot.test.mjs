@@ -56,6 +56,23 @@ function setup(t,base,folder='repo'){
   file:()=>path.join(root,'pilot',fs.readdirSync(path.join(root,'pilot')).find(f=>f.endsWith('.json')))}
 }
 
+test('Авторевью после редактирования · один раз, с отключением',async t=>{
+ const h=setup(t)
+ h.ctx.hasUI=true
+ const edit=()=>{
+  h.start({prompt:'Правка'})
+  h.emit('tool_execution_end',{toolName:'edit'})
+  h.settle()
+ }
+ edit()
+ assert.equal(h.calls.length,1)
+ h.start()
+ h.settle()
+ await h.cmd('pilot','off')
+ edit()
+ assert.equal(h.calls.length,1)
+})
+
 test('Встроенный контроль, отдельная критика по запросу и лимит сессии',async t=>{
  const h=setup(t)
  const regular=h.start({prompt:'Создай документ'},{appendSystemPrompt:'базовая инструкция'})

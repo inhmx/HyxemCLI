@@ -1,6 +1,6 @@
 {
   "name": "hyxemcli",
-  "version": "1.13.3",
+  "version": "1.13.4",
   "private": true,
   "license": "MIT",
   "description": "HyxemCLI — русский терминальный помощник с HyxemAi",
@@ -20,5 +20,8 @@
     "@earendil-works/pi-coding-agent": "1.12.0",
     "agent-browser": "0.45.1",
     "diff": "8.0.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
   }
 }

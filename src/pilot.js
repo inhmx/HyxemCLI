@@ -49,6 +49,7 @@ export function pilot(pi,dir,stopDesktop=()=>{}){
   goal=undefined
  }
  let owner=randomUUID(),file,budget=0,run,dispatch,cancelled,armed=false
+ let autoReview=true
  const say=(ctx,text,type='info')=>ctx.ui.notify(text,type)
  const target=ctx=>{
   let cwd=fs.realpathSync.native(ctx.cwd)
@@ -88,7 +89,7 @@ export function pilot(pi,dir,stopDesktop=()=>{}){
   const q=load()
   const phase=foreign(q,owner)?'другое окно':q.current&&!armed?'прервано':q.paused||(!armed&&q.items.length)?'пауза':q.current?'работает':'готова'
   const agent=run?.cancelled?'остановка':run?.review?'ревью':run||dispatch||ctx.isIdle?.()===false?'работает':'ожидает'
-  return 'Агент · '+agent+(goal?' · этап '+goal.step+'/'+goal.limit:'')+'\nПерфекционист включён · ревью осталось '+budget+' · очередь '+phase+' · ожидают '+q.items.length
+  return 'Агент · '+agent+(goal?' · этап '+goal.step+'/'+goal.limit:'')+'\nПерфекционист включён · '+(autoReview?'авторевью правок':'ревью осталось '+budget)+' · очередь '+phase+' · ожидают '+q.items.length
  }
  const claim=q=>{q.owner={id:owner,pid:process.pid}}
  const busy=ctx=>!ctx.isIdle()||ctx.hasPendingMessages?.()
@@ -161,6 +162,7 @@ export function pilot(pi,dir,stopDesktop=()=>{}){
   return 'Остановлено. '+status(ctx)
  }
  function shutdown(){
+  autoReview=true
   goal=undefined
   armed=false
   cancelled=undefined
@@ -230,7 +232,12 @@ export function pilot(pi,dir,stopDesktop=()=>{}){
    return rest
   })}
  })
- pi.on('tool_execution_end',e=>{if(run){run.tools++;if(e?.isError)run.failed=true}})
+ pi.on('tool_execution_end',e=>{
+  if(!run)return
+  run.tools++
+  if(e?.isError)run.failed=true
+  else if(['edit','write','apply_patch'].includes(e?.toolName))run.changed=true
+ })
  // A malformed review can still ask for a tool. Returning a blocked tool
  // result alone lets Pi send another paid turn to the provider.
  pi.on('message_end',({message},ctx)=>{
@@ -282,11 +289,11 @@ export function pilot(pi,dir,stopDesktop=()=>{}){
     })
     armed=!q.paused&&!!q.items.length
    }
-   if(done.eligible&&done.tools>0&&budget>0&&!busy(ctx)&&!dispatch){
-    budget--
-    say(ctx,'Ревью результата · осталось '+budget)
+   if(done.eligible&&done.tools>0&&(budget>0||autoReview&&done.changed&&ctx.hasUI)&&!busy(ctx)&&!dispatch){
+    if(budget>0)budget--
+    say(ctx,autoReview?'Проверяю изменения':'Ревью результата · осталось '+budget)
     send(ctx,{review:true},()=>pi.sendMessage({customType:reviewType,display:false,
-     content:'Сделай одно финальное ревью результата предыдущей задачи по имеющимся данным. Не вызывай инструменты. Не выполняй задачу повторно. Назови конкретные недочёты, если есть, либо кратко укажи, что проверено и где осталась неопределённость.'},{triggerTurn:true}))
+     content:'Сделай одно финальное ревью результата предыдущей задачи по имеющимся данным. Сверь исходные требования с фактическими правками, проверь затронутые вызовы, граничные случаи и вывод проверок после последней правки. Не вызывай инструменты. Не выполняй задачу повторно. Кратко сообщи конкретные ошибки с местом и способом воспроизведения или что именно подтверждено и что осталось непроверенным.'},{triggerTurn:true}))
    }else pump(ctx)
   }catch(err){suspend(ctx,err.message)}
  })
@@ -317,16 +324,18 @@ export function pilot(pi,dir,stopDesktop=()=>{}){
   nextStage(ctx)
  })
  command('stop','Остановить агента, автопилот и управление ПК',(_arg,ctx)=>stop(ctx))
- command('pilot','Перфекционист и бюджет автопилота · on [1–3] / off',async(arg,ctx)=>{
+ command('pilot','Авторевью правок · auto / on [1–3] / off',async(arg,ctx)=>{
   if(!arg){
-   const choices=['Оставить только самопроверку','Лимит в 1 ревью','Лимит в 2 ревью','Лимит в 3 ревью']
+   const choices=['Оставить только самопроверку','Лимит в 1 ревью','Лимит в 2 ревью','Лимит в 3 ревью','Авторевью после изменения файлов']
    const i=choices.indexOf(await ctx.ui.select(status(ctx)+'\nРевью тратит дополнительный запрос после работы инструментами. Бюджет действует до смены сессии.',choices))
    if(i<0)return
-   budget=i
-  }else if(arg==='off')budget=0
-  else if(/^on(?: [1-3])?$/.test(arg))budget=Number(arg.split(' ')[1]||1)
-  else throw Error('Укажите /pilot on [1–3] или /pilot off.')
-  return status(ctx)+(budget?'\nКаждое ревью расходует дополнительный запрос.':'')
+   autoReview=i===4
+   budget=autoReview?0:i
+  }else if(arg==='auto'){autoReview=true;budget=0}
+  else if(arg==='off'){autoReview=false;budget=0}
+  else if(/^on(?: [1-3])?$/.test(arg)){autoReview=false;budget=Number(arg.split(' ')[1]||1)}
+  else throw Error('Укажите /pilot auto, /pilot on [1–3] или /pilot off.')
+  return status(ctx)+(budget||autoReview?'\nКаждое ревью расходует дополнительный запрос.':'')
  })
  command('queue','Задачи проекта · текст / pause / resume / cancel N / clear',async(arg,ctx)=>{
   if(goal)throw Error('Сначала завершите цель или используйте /stop.')

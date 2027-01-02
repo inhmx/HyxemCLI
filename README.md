@@ -1,56 +1,58 @@
-![HyxemCLI — помощник для кода в терминале](docs/banner.svg)
+![HyxemCLI · A coding agent for Windows terminals](docs/banner-en.svg)
 
-[![Windows](https://github.com/inhmx/HyxemCLI/actions/workflows/windows.yml/badge.svg)](https://github.com/inhmx/HyxemCLI/actions/workflows/windows.yml) [![MIT](https://img.shields.io/badge/license-MIT-64edc7)](LICENSE) [![Windows x64](https://img.shields.io/badge/Windows-x64-91bcff)](https://github.com/inhmx/HyxemCLI/releases)
+[![Windows build](https://github.com/inhmx/HyxemCLI/actions/workflows/windows.yml/badge.svg)](https://github.com/inhmx/HyxemCLI/actions/workflows/windows.yml) [![MIT](https://img.shields.io/badge/license-MIT-64edc7)](LICENSE) **[Download for Windows x64](https://github.com/inhmx/HyxemCLI/releases/latest/download/HyxemCLI-Setup.exe)** · [Releases](https://github.com/inhmx/HyxemCLI/releases) · [Русское руководство](README.ru.md)
 
-**HyxemCLI** — русскоязычный терминальный помощник на базе Pi. Работайте с кодом, переключайте модели HyxemAi и сохраняйте точки восстановления Git из одного меню.
+**HyxemCLI** is a Windows coding agent built on Pi. Ask which files depend on a module, let the agent make a change, then get a second review in the same conversation. Close the terminal while a task runs and come back to the saved answer.
 
-**[Скачать для Windows x64](https://github.com/inhmx/HyxemCLI/releases/latest/download/HyxemCLI-Setup.exe)** · [Все выпуски](https://github.com/inhmx/HyxemCLI/releases) · [Что изменилось](CHANGELOG.md) · [Планы](ROADMAP.md)
+**Russian interface** · HyxemAi API key required for first-time setup · Model usage may cost money.
 
-## Первый запуск
+### Quick starts
 
-1. Скачайте `HyxemCLI-Setup.exe` и [SHA256SUMS.txt](https://github.com/inhmx/HyxemCLI/releases/latest/download/SHA256SUMS.txt). Сверьте результат `Get-FileHash .\HyxemCLI-Setup.exe -Algorithm SHA256` с контрольной суммой. Установщик без цифровой подписи.
-2. Закройте запущенный CLI. Если вы пользуетесь Pi, сохраните копию общего профиля `%USERPROFILE%\.pi\agent`. Запустите установщик. В комплект входят Node.js и 23 пакета дополнений.
-3. Откройте новый терминал и выполните `hyxemcli`. В чистом профиле введите ключ из [@HyxemAi](https://t.me/HyxemAi). Ввод скрыт. Ключ хранится локально в `auth.json`. Провайдер проверит его при первом запросе. Запросы могут быть платными.
-4. Введите `/hyxem`. Выберите пункт стрелками и нажмите Enter. Esc закрывает меню.
+[English](#install-on-windows) · [Русский](README.ru.md) · [Español](docs/i18n/es.md) · [Português brasileiro](docs/i18n/pt-BR.md) · [Français](docs/i18n/fr.md) · [Deutsch](docs/i18n/de.md) · [Italiano](docs/i18n/it.md) · [Polski](docs/i18n/pl.md) · [Українська](docs/i18n/uk.md) · [Türkçe](docs/i18n/tr.md) · [简体中文](docs/i18n/zh-CN.md) · [繁體中文](docs/i18n/zh-TW.md) · [日本語](docs/i18n/ja.md) · [한국어](docs/i18n/ko.md) · [العربية](docs/i18n/ar.md) · [हिन्दी](docs/i18n/hi.md) · [Bahasa Indonesia](docs/i18n/id.md) · [Tiếng Việt](docs/i18n/vi.md) · [Nederlands](docs/i18n/nl.md) · [فارسی](docs/i18n/fa.md)
 
-## Интерфейс
+![HyxemCLI demo showing the command menu, diagnostics and token usage](docs/demo.gif)
 
-![Демонстрация меню, проверки профиля и статистики токенов](docs/demo.gif)
+## Install on Windows
 
-[Меню](docs/menu.png) · [Диагностика](docs/diagnostics.png) · [Логотип](docs/logo.svg)
+1. Download [HyxemCLI-Setup.exe](https://github.com/inhmx/HyxemCLI/releases/latest/download/HyxemCLI-Setup.exe) and [SHA256SUMS.txt](https://github.com/inhmx/HyxemCLI/releases/latest/download/SHA256SUMS.txt). The installer is unsigned. Compare the published checksum with the output of this PowerShell command.
 
-Демонстрация воспроизводит вывод CLI в тестовом профиле. Оформление зависит от терминала.
+   ```powershell
+   Get-FileHash .\HyxemCLI-Setup.exe -Algorithm SHA256
+   ```
 
-## Команды
+2. Close running CLI sessions. Back up `%USERPROFILE%\.pi\agent` if you already use Pi. HyxemCLI shares that profile. Run the installer, then open a fresh terminal in a project you trust.
+3. Run `hyxemcli`. On first setup, enter a key from [@HyxemAi](https://t.me/HyxemAi). The prompt hides your input. The key is stored locally in `auth.json`. Keep that file private.
 
-Опишите задачу обычными словами. Модель сама выбирает подходящие навыки и доступные инструменты расширений. Например, попросите «Открой мой локальный сайт и проверь, что поиск работает». В сборку Windows входит [agent-browser](https://github.com/vercel-labs/agent-browser). Если браузера нет, при первом использовании потребуется загрузка Chrome for Testing. Навык использует отдельную сессию браузера.
+## Try it in a Git repository
 
-При обычном запуске HyxemCLI продолжает последний сохранённый чат в текущей папке. Откройте `/new` для нового диалога или `/resume` для выбора предыдущего. Для разовой работы без сохранения запустите `hyxemcli --no-session`. Явные параметры выбора сеанса имеют приоритет.
+Start with a question that leaves your files untouched.
 
-| Команда | Назначение |
+> Trace the imports of the main entry point. Which modules would a change affect? List related tests and flag any dependency you couldn't verify. Don't edit files.
+
+| What you want to do | How |
 | --- | --- |
-| `/hyxem` | Открыть центр управления |
-| `/modules` | Настроить локальные модули. Изменения вступят в силу после перезапуска |
-| `/diagnostics` | Проверить модель, уровень рассуждений, память и пути модулей |
-| `/usage` | Посмотреть токены текущей ветки и заполнение контекста |
-| `/memory` | Добавить или удалить личные предпочтения. Сохранённые записи передаются модели во всех проектах |
-| `/auto-model on`, `/auto-model off` | Включить или отключить автоматический выбор модели |
-| `/balance` | Показать последнее значение баланса, если провайдер передал его в заголовках ответа |
-| `/checkpoint`, `/restore` | Сохранить и восстановить изменения содержимого отслеживаемых файлов Git |
-| `/quit` | Завершить работу |
+| Find the most connected modules | Run `/index`, then `/index filename` to narrow the search |
+| Change model or reasoning depth | Press **Ctrl+L** or **Shift+Tab** |
+| Explore available tools | Open `/hyxem` or press **Ctrl+P** |
+| Check token usage | Run `/usage` |
+| Return to a conversation | Reopen the project with `hyxemcli` or use `/resume` |
+| Start fresh | Run `/new` |
 
-Точки Git не включают новые неотслеживаемые файлы. При конфликтах, удалённых файлах и изменениях в индексе операция прерывается.
+### What happens when you close the window?
 
-Команда `hyxemcli --fast` запускает CLI без внешних расширений. Глобальную горячую клавишу можно отключить через `hyxem-f11 off` и вернуть через `hyxem-f11 on`. После обновления команда `hyxem-rollback` переключает установку на предыдущую сохранённую сборку.
+Launch `hyxemcli` without arguments in an interactive Windows terminal. The running agent can finish after the terminal disconnects. Reopen the same directory **after completion** to read the saved answer. Closing the window does not cancel work. Use `/stop` to cancel first. Signing out or rebooting interrupts the process.
 
-Если вы включили F11, клавиша вызывает HyxemCLI из любого приложения. Повторное нажатие в активном полноэкранном окне возвращает его в оконный режим.
+Set `$env:HYXEM_FOREGROUND = '1'` before launching to keep the agent attached. For a separate, explicitly launched task, use `/bg` and check `/bg list`. [Background guide in Russian](BACKGROUND.md)
 
-Выбор модели и уровня рассуждений сохраняется в профиле. Встроенный навык 10/10 включён по умолчанию и просит помощника проверять результат перед ответом.
+### Review and privacy
 
-<details>
-<summary><strong>Сборка из исходников</strong></summary>
+After edits made through file tools, automatic review can spend one extra model request. The same agent checks the available evidence without calling tools again. Use `/pilot off` to disable the extra request for this session or `/pilot auto` to restore it.
 
-Понадобятся Windows x64, Git, Node.js 24 x64 с npm, Python 3.10+ и компилятор C# из .NET Framework 4.x. Для упаковки нужен файл LICENSE рядом с node.exe. Используйте короткий путь к каталогу проекта.
+The agent can read files, run commands and send relevant context to the configured model provider. Use trusted projects and keep secrets out of prompts. Dependency mapping follows common relative JS/TS imports and Python imports. Dynamic imports and custom aliases can be missed.
+
+## Build from source
+
+On Windows x64, install Git, Node.js 24 x64 with npm, Python 3.10+ and the .NET Framework 4.x C# compiler.
 
 ```powershell
 git clone https://github.com/inhmx/HyxemCLI.git
@@ -60,15 +62,13 @@ npm ci --prefix addons --legacy-peer-deps
 npm run check:patches
 npm run build
 npm test
-npm run setup
+npm start
 ```
 
-Установщик появится в `out\HyxemCLI-Setup.exe`. При сборке скачиваются зависимости и закреплённая ревизия [agent-skills-pack](https://github.com/qwertkov1/agent-skills-pack). Установщик использует профиль `%USERPROFILE%\.pi\agent`. Если уже работаете с Pi, сохраните копию профиля перед установкой.
+See the [Russian guide](README.ru.md) for installer packaging and more commands.
 
-[Обновление Pi и работа с патчами](CONTRIBUTING.md)
+## Help improve HyxemCLI
 
-</details>
+If HyxemCLI helped you ship a fix, **star this repository** so other Windows developers can find it. [Report a bug or suggest a translation](https://github.com/inhmx/HyxemCLI/issues/new) with your terminal, Windows version and steps to reproduce. Remove keys and private project details first.
 
-## Лицензия
-
-Доработки HyxemCLI распространяются по [MIT](LICENSE). Основа проекта — [Pi 1.12.0](PI-LICENSE). Сторонние модули распространяются на условиях их авторов.
+[Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [MIT](LICENSE) · [Pi attribution](PI-LICENSE)

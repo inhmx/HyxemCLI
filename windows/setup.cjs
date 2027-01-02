@@ -101,7 +101,7 @@ function migrate(cfg, last, dest) {
     if (cfg.httpIdleTimeoutMs == null || Number(cfg.httpIdleTimeoutMs) === 60000) cfg.httpIdleTimeoutMs = 600000
     cfg.hyxemIdleTimeoutMigrated = true
   }
-  if (!cfg.lastChangelogVersion || ['1.12.0', '1.13.0', '1.13.1','1.13.2'].includes(cfg.lastChangelogVersion)) cfg.lastChangelogVersion = '1.13.3'
+  if (!cfg.lastChangelogVersion || ['1.12.0', '1.13.0', '1.13.1','1.13.2','1.13.3'].includes(cfg.lastChangelogVersion)) cfg.lastChangelogVersion = '1.13.4'
 }
 
 const same = (left, right) => left === right || (Buffer.isBuffer(left) && Buffer.isBuffer(right) && left.equals(right))

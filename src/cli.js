@@ -22,6 +22,12 @@ if(process.platform==='win32'){
 }
 process.env.PI_SKIP_VERSION_CHECK='1'
 const args=process.argv.slice(2)
+if(process.send&&process.env.HYXEM_RELAY){
+ globalThis.hxRelay=(await import('./relay.js')).endpoint()
+}else if(process.platform==='win32'&&!args.length&&process.stdin.isTTY&&process.stdout.isTTY&&process.stderr.isTTY&&process.env.HYXEM_FOREGROUND!=='1'){
+ const {attach}=await import('./relay.js')
+ process.exit(await attach(import.meta.url,args))
+}
 let stop
 if(process.stderr.isTTY&&process.stdin.isTTY&&!args.length&&!process.env.NO_COLOR&&process.env.TERM!=='dumb'){
  const dir=process.env.HYXEMCLI_CODING_AGENT_DIR||process.env.PI_CODING_AGENT_DIR||join(homedir(),'.pi','agent')
@@ -44,6 +50,7 @@ if(process.stderr.isTTY&&process.stdin.isTTY&&!args.length&&!process.env.NO_COLO
  const A=rgb?c(...rgb):'\x1b[38;5;177m'
  const logo=['██╗  ██╗██╗   ██╗██╗  ██╗███████╗███╗   ███╗','██║  ██║╚██╗ ██╔╝╚██╗██╔╝██╔════╝████╗ ████║','███████║ ╚████╔╝  ╚███╔╝ █████╗  ██╔████╔██║','██╔══██║  ╚██╔╝   ██╔██╗ ██╔══╝  ██║╚██╔╝██║','██║  ██║   ██║   ██╔╝ ██╗███████╗██║ ╚═╝ ██║','╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝     ╚═╝']
  const {loadingScreen}=await import('./loading.js')
+ globalThis.hxRelay?.compose(true)
  stop=loadingScreen(process.stderr,{logo,motion,accent:A})
 }
 function fsList(dir){
@@ -57,5 +64,5 @@ const {main}=await (async()=>{
  const {setupCli}=await import('./cli/setup.js')
  setupCli()
  return import('./main.js')
-})().finally(()=>{if(stop)stop()})
+})().finally(()=>{if(stop){globalThis.hxRelay?.compose(false);stop()}})
 await main(args)

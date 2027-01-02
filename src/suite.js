@@ -13,6 +13,10 @@ import {jobs} from './jobs.js'
 import {indexer} from './indexer.js'
 
 export default function suite(pi){
+ if(globalThis.hxRelay){
+  pi.on('agent_start',()=>globalThis.hxRelay.start())
+  pi.on('agent_settled',()=>globalThis.hxRelay.end())
+}
  const dir=getAgentDir(),handlers=new Map()
  const ui=Object.create(pi)
  Object.defineProperty(ui,'registerCommand',{value:(name,options)=>{
@@ -43,6 +47,7 @@ export default function suite(pi){
   const opts=e.systemPromptOptions
   if(!opts)return
   const field=opts.forceSystemPrompt===undefined?'appendSystemPrompt':'forceSystemPrompt'
+  if(!e.message?.customType)opts[field]=[opts[field],'Перед сложной многофайловой правкой используй project_search с пустой строкой и именем целевого модуля, если доступно. Проверь реальные импорты и потребителей. После правок посмотри итоговый diff и проверь изменённые пути и пограничный случай подходящими локальными проверками. Исправь обнаруженные регрессии и повтори проверку.'].filter(Boolean).join('\n')
   if(!(opts[field]||'').includes(quality))opts[field]=[opts[field],quality].filter(Boolean).join('\n\n')
  })
 }

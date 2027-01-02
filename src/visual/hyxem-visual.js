@@ -278,6 +278,22 @@ export class HyxemEditor extends Editor {
         if(this.picker && !this.picker.overlay)return palette(this,width);
         this.panel = !!this.hxState && width >= 38;
         const home = this.panel && !this.hxState().messages?.length && !this.workingStatusIndicator;
+        const mode=home?"home":this.workingStatusIndicator?"busy":"chat";
+        if(mode!==this.hxMode){
+            const animate=this.hxMode && this.panel && !reduceMotion() && this.tui?.requestRender;
+            this.hxMode=mode;
+            clearInterval(this.fadeTimer);
+            this.fadeLevel=animate?0:1;
+            if(animate){
+                const start=performance.now();
+                this.fadeTimer=setInterval(()=>{
+                    const t=Math.min(1,(performance.now()-start)/180);
+                    this.fadeLevel=1-(1-t)**3;
+                    if(t>=1)clearInterval(this.fadeTimer);
+                    this.tui.requestRender();
+                },24).unref();
+            }
+        }
         this.inset = home ? Math.max(0,Math.floor((width-76)/2)) : 0;
         width -= 2*this.inset;
         // Keep enough space for wide graphemes as the terminal shrinks.
@@ -343,6 +359,10 @@ export class HyxemEditor extends Editor {
         }
         if(this.statusGap)lines.splice(1,0,this.panelRow(width,""));
         if(this.statusTop)lines.unshift(this.panelRow(width,""));
+        if(this.panel && this.fadeLevel<1 && !reduceMotion()){
+            const shade=Math.round(21+11*this.fadeLevel);
+            for(let i=0;i<lines.length;i++)lines[i]=lines[i].replaceAll("\x1b[48;2;32;32;32m","\x1b[48;2;"+[shade,shade,shade].join(";")+"m");
+        }
         const indent = " ".repeat(this.inset);
         const content = this.inset ? lines.map(line=>indent+line+indent) : lines;
         if(!home || !app || app.builtInHeader?.expanded || rows<12 || width<38)return content;
