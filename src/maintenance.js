@@ -34,6 +34,7 @@ export function maintenance(pi,{dir,command,safePrefs,say}){
   say(ctx,lines.join('\n'))
  }
  command('diagnostics','Проверить профиль, модель, память и модули',health)
+ command('doctor','Диагностика профиля, модели и модулей',health)
  command('usage','Показать расход токенов и заполнение контекста',usage)
  return [['Проверка профиля',health],['Токены и контекст',usage]]
 }

@@ -67,6 +67,7 @@ let theme=JSON.parse(read('themes/advisory-highlight.json')),base=JSON.parse(fs.
 theme.$schema=base.$schema;theme.appearance='dark'
 theme.colors=Object.fromEntries(Object.keys(base.colors).map(k=>[k,theme.colors[k]??({scrollbarTrack:'subtleGray',scrollbarThumb:'dimAluminum',searchMatchBg:'titaniumGold',searchMatchText:'darkTitanium',thinkingMax:'electricBlue'})[k]]))
 add('themes/advisory-highlight.json',JSON.stringify(theme,null,2))
+for(const palette of require('./palettes.cjs')(base))add('themes/'+palette.name+'.json',JSON.stringify(palette,null,2))
 
 fs.rmSync(home,{recursive:true,force:true})
 for(const [file,text] of Object.entries(files)){const target=p.resolve(home,file);if(!target.startsWith(home+p.sep))throw Error(file);fs.mkdirSync(p.dirname(target),{recursive:true});fs.writeFileSync(target,text)}

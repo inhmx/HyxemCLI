@@ -148,6 +148,16 @@ function configure() {
   validateRelease(dest)
   const prior = bytes(settings), cfg = json(settings, prior)
   migrate(cfg, last, dest)
+  if(mode==='install' && (cfg.theme==null || cfg.theme==='advisory-highlight') &&
+     fs.existsSync(p.join(dest,'defaults','themes','hyxem-violet.json'))) {
+    cfg.hyxemOriginalTheme=cfg.theme??null
+    cfg.theme='hyxem-violet'
+  }
+  if(mode==='rollback' && cfg.theme==='hyxem-violet' && Object.hasOwn(cfg,'hyxemOriginalTheme')){
+    if(cfg.hyxemOriginalTheme)cfg.theme=cfg.hyxemOriginalTheme
+    else delete cfg.theme
+    delete cfg.hyxemOriginalTheme
+  }
   const changes = []
   function set(file, value, before = bytes(file)) {
     const text = typeof value === 'string' ? value : JSON.stringify(value, null, 2) + '\n'

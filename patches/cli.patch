@@ -1120,7 +1120,7 @@
 @@ -3,5 +3,7 @@
  import mcpExtension from "./mcp/index.js";
  import toolSearchExtension from "./tool-search/index.js";
-+import hyxemHub from "./hyxem-hub.js";
++import hyxemHub from "./suite.js";
  export const builtInExtensions = [
 +    { name:"hyxem", factory:hyxemHub, builtin:true },
      { name: "llama.cpp", factory: llamaExtension, builtin: true },

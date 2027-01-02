@@ -330,7 +330,7 @@
 @@ -367,4 +367,5 @@
          return {
              ...ui,
-+            notify: (text,...args) => ui.notify(typeof text === "string" ? text.replace(/^Pi Voice installed · press (.+) or run \/voice-settings to set up$/, "Голосовой ввод · $1 или /voice-settings для настройки") : text,...args),
++            notify: (text,...args) => typeof text === "string" && /^Pi Voice installed · press (.+) or run \/voice-settings to set up$/.test(text) ? undefined : ui.notify(text,...args),
              select: (title, options, opts) => this.withUIPrompt("select", title, () => ui.select(title, options, opts)),
              confirm: (title, message, opts) => this.withUIPrompt("confirm", title, () => ui.confirm(title, message, opts)),
 @@ -469,13 +470,13 @@

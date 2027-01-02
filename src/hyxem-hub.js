@@ -8,6 +8,8 @@ import {getAgentDir} from '../config.js'
 import {SettingsManager} from '../core/settings-manager.js'
 import lockfile from 'proper-lockfile'
 import {maintenance} from './maintenance.js'
+import {insight} from './insight.js'
+import {polish} from './polish.js'
 const run=promisify(execFile)
 const title='HyxemCLI  ◆  '
 const say=(ctx,text,type='info')=>ctx.ui.notify(text,type)
@@ -99,7 +101,7 @@ async function checkpoint(ctx,restore){
   const points=await g('for-each-ref','--sort=-refname','--format=%(objectname) %(parent) %(refname)',prefix)
   const list=points.split('\n').map(s=>s.split(' ')).filter(a=>a.length===3&&a[1]===head&&a[2].startsWith(prefix)&&/^\d+$/.test(a[2].slice(prefix.length))).slice(0,15)
   if(!list.length)throw Error('Для этой ветки и коммита нет точек. Выполните /checkpoint.')
-  const dates=list.map((a,i)=>(i+1)+'. '+new Date(Number(a[2].slice(prefix.length))).toLocaleString('ru-RU'))
+  const dates=list.map((a,i)=>(i+1)+'. '+new Date(Number(a[2].slice(prefix.length))).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+' МСК')
   const index=dates.indexOf(await ctx.ui.select('Восстановление · '+branch+' · '+head.slice(0,8),dates))
   if(index<0)return
   tree=await g('rev-parse',list[index][0]+'^{tree}')
@@ -159,7 +161,7 @@ async function checkpoint(ctx,restore){
   fs.rmSync(scratch,{recursive:true,force:true})
  }
 }
-export default function hub(pi){
+export default function hub(pi,panels=[]){
  background(pi)
  const dir=getAgentDir(),prefs=path.join(dir,'hyxem-preferences.json')
  const preferences=()=>{
@@ -292,7 +294,7 @@ export default function hub(pi){
  for(const h of ['x-hyxem-balance','x-account-balance','x-balance']){
  const v=e.headers?.[h]
  if(v&&/^-?\d{1,15}([.,]\d{1,8})?( [A-Z]{3})?$/.test(v)){
- balance=v+' · '+new Date().toLocaleTimeString('ru-RU')
+ balance=v+' · '+new Date().toLocaleTimeString('ru-RU',{timeZone:'Europe/Moscow'})+' МСК'
  ctx.ui.setStatus('hyxem-balance','Баланс '+v);break
  }}
  })
@@ -301,10 +303,12 @@ export default function hub(pi){
  command('restore','Восстановить файлы из точки с резервной копией',ctx=>checkpoint(ctx,true))
  command('modules','Локальный каталог дополнений',ctx=>shop(ctx,dir))
  const extra=maintenance(pi,{dir,command,safePrefs,edit,say})
- const menu=['Модули','Память','Автовыбор модели','Баланс','Создать точку Git','Восстановить файлы Git',...extra.map(x=>x[0])]
+ const more=insight(pi,{dir,command,safePrefs,say})
+ const extra2=polish(pi,{dir,command,safePrefs,say})
+ const menu=[...panels.map(x=>x[0]),'Модули','Память','Автовыбор модели','Баланс','Создать точку Git','Восстановить файлы Git',...extra.map(x=>x[0]),...more.map(x=>x[0]),...extra2.map(x=>x[0])]
  command('hyxem','Центр управления HyxemCLI',async ctx=>{
  const i=menu.indexOf(await ctx.ui.select(title+'10/10 включён · Автовыбор '+(safePrefs(ctx).auto?'вкл':'выкл'),menu))
  if(i>=0)await actions[i](ctx,'')
  })
- const actions=[ctx=>shop(ctx,dir),...['memory','auto-model','balance'].map(n=>handlers.get(n)),ctx=>checkpoint(ctx,false),ctx=>checkpoint(ctx,true),...extra.map(x=>x[1])]
+ const actions=[...panels.map(x=>x[1]),ctx=>shop(ctx,dir),...['memory','auto-model','balance'].map(n=>handlers.get(n)),ctx=>checkpoint(ctx,false),ctx=>checkpoint(ctx,true),...extra.map(x=>x[1]),...more.map(x=>x[1]),...extra2.map(x=>x[1])]
 }
